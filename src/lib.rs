@@ -475,11 +475,12 @@ impl Policy {
         woke.dedup();
         // All or nothing: no summary changes meaning until every woken one is known to fit.
         let last = self.last.map_or(0, |l| l.0);
+        // Copies tried (rare): an empty `Vec` does not allocate.
         let mut tried = Vec::new();
         for &k in &woke {
             if let Some((.., r)) = self.sums.get_mut(k) {
                 match r.fits(e, fs, self.caps.keys, last) {
-                    Ok(t) => tried.push(t),
+                    Ok(t) => tried.extend(t.map(|t| (k, t))),
                     Err(w) => {
                         // Reported as rules are numbered in verdicts: the first added rule on it.
                         let d = self.rules.iter().position(|(_, h)| h.sum == k);
@@ -490,12 +491,16 @@ impl Policy {
                 }
             }
         }
-        for (&k, t) in woke.iter().zip(tried) {
+        for &k in &woke {
+            if let Some((.., r)) = self.sums.get_mut(k)
+                && !tried.iter().any(|(j, _)| *j == k)
+            {
+                r.commit(e, fs);
+            }
+        }
+        for (k, t) in tried {
             if let Some((.., r)) = self.sums.get_mut(k) {
-                match t {
-                    Some(t) => *r = *t,
-                    None => r.commit(e, fs),
-                }
+                *r = *t;
             }
         }
         self.woke = woke;

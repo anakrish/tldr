@@ -1453,9 +1453,13 @@ impl Compiled {
                 seen.push(q);
                 x.grace = Some(q);
                 if eval(&self.tail, &mut x, st) == Ok(!held) {
-                    // When it stopped counting in the last of the counters that held it.
+                    // The latest deadline it has already passed, excluding still-live windows.
                     let at = windows()
-                        .filter_map(|(w, b)| b.1.iter().find(|e| e.1 == q).map(|e| e.0.saturating_add(w)))
+                        .filter_map(|(w, b)| {
+                            b.1.iter()
+                                .find(|e| e.1 == q && now.saturating_sub(e.0) > w)
+                                .map(|e| e.0.saturating_add(w))
+                        })
                         .max();
                     return Ok((held, wit, at.map(|at| (q, at))));
                 }

@@ -409,6 +409,23 @@ fn expiry_explanations_restore_every_counter() {
     assert!(matches!(v, Verdict::Deny(0, _, None)), "{v:?}");
 }
 
+#[test]
+fn expiry_explanations_exclude_live_windows() {
+    let c = |w| Tail::within(Test::True, w);
+    for (expired, now, at) in [(vec![1], 2, 1), (vec![1, 3], 4, 3)] {
+        let mut tails: Vec<_> = expired.into_iter().map(|w| Tail::Not(Box::new(c(w)))).collect();
+        tails.push(c(10));
+        let mut p = Policy::default();
+        p.rule(&forbid(vec![], Tail::And(tails))).unwrap();
+        p.commit(&Event { ts: 0, seq: 10, rec: Value::from_json_str("{}").unwrap() }).unwrap();
+        assert_eq!(p.decide(&ev(at, "{}")), Ok(Verdict::Allow));
+        for ts in [now, 10] {
+            assert_eq!(p.decide(&ev(ts, "{}")), Ok(Verdict::Deny(0, Some(10), Some((10, at)))));
+        }
+        assert_eq!(p.decide(&ev(11, "{}")), Ok(Verdict::Allow));
+    }
+}
+
 /// A commit that retires a key fits even at the cap. (Once, the cap was checked against the worst
 /// case growth of any event, so with `keys = 2` consuming an approval was refused.)
 #[test]

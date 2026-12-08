@@ -93,10 +93,11 @@ true.
 - `witness` is the `seq` of the latest committed event the denial depends on (`None`: it holds
   of the empty history).
 - `expired = (seq, at)`: the denial exists because event `seq` stopped counting after time `at`
-  (its `ts` plus the window, in the last window that held it). *(probe P5)* It is an
+  (its `ts` plus the window, in the last window where it has already expired). *(probe P5)* It is an
   explanation, not part of the verdict: when given it is exact, with `seq` counting again in
   every windowed counter at once, not one counter alone. *(regressions:
-  `expiry_explanations_restore_every_counter`)* It may be `None` even so, e.g. when the verdict
+  `expiry_explanations_restore_every_counter`, `expiry_explanations_exclude_live_windows`)*
+  It may be `None` even so, e.g. when the verdict
   would flip only if two events still counted, when a counter's answer with `seq` restored is
   not known, or the event had already expired at a later commit, which forgets it, or
   the key's cell was reclaimed into one whose expired events differ.
