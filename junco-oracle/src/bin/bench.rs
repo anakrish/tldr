@@ -11,6 +11,9 @@ use std::fmt::Write as _;
 use std::time::Instant;
 
 use tldr::{Caps, Cmp, Event, Mode, Policy, Re, Rule, Tail, Test, Verdict, atom, val, var};
+#[allow(dead_code, unused_imports)]
+#[path = "../../../tests/model/mod.rs"]
+mod model;
 use junco_oracle::{Workload, fnv, from_record, lock_rules, proc_kb, summary, translate, untranslate};
 
 // ---------------------------------------------------------------- workload generation
@@ -477,7 +480,7 @@ fn workloads(lock_hist: &[String]) -> Vec<W> {
     // Require rule on candidate c = -1, 10 decides.
     {
         use rx::*;
-        let data = "/home/ask/repos/junco-policy-main/benches/resharp/data/haystacks/";
+        let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../junco-policy-main/benches/resharp/data/haystacks/");
         let cut = |mut v: Vec<u8>, lines: usize| {
             if lines > 0 {
                 let end = v.iter().enumerate().filter(|e| *e.1 == b'\n').nth(lines - 1).map_or(v.len(), |e| e.0);
@@ -581,7 +584,7 @@ fn workloads(lock_hist: &[String]) -> Vec<W> {
     // (replay-events-4ary; replay-readers-timed-events has identical events), one workload per
     // suite plus all suites x8, each run's principals suffixed with its run index. Contacts
     // decide, then commit (the policy audits); every other event commits.
-    let runs = agentdojo_runs("/home/ask/repos/junco-policy-main/benches/agentdojo/runs/replay-events-4ary");
+    let runs = agentdojo_runs(concat!(env!("CARGO_MANIFEST_DIR"), "/../../junco-policy-main/benches/agentdojo/runs/replay-events-4ary"));
     for (suite, reps) in [("banking", 1), ("slack", 1), ("travel", 1), ("workspace", 1), ("all", 8)] {
         let mut x = w(format!("agentdojo-{suite}-x{reps}"), "", agentdojo_rules(), "trace");
         let mut n = 0;
@@ -1159,6 +1162,52 @@ bounded by its caps whatever the history length; junco's grows with history.\n")
     }
 }
 
+/// Replay a workload through tldr and the full-history reference model; report every verdict on
+/// which they disagree (an `Uncertified` answer agrees with anything).
+fn model_check(path: &str) -> Result<(), String> {
+    let w = Workload::parse(&std::fs::read_to_string(path).map_err(|e| e.to_string())?)?;
+    let rules = w.rules.iter().map(|r| untranslate(r)).collect::<Result<Vec<_>, _>>()?;
+    let mut p = Policy::new(Caps::default());
+    for r in &rules {
+        p.rule(r).map_err(|e| format!("rule load: {e:?}"))?;
+    }
+    let (mut h, mut n, mut bad, mut unc, mut den) = (Vec::new(), 0usize, 0usize, 0usize, 0usize);
+    for (k, (kind, r)) in w.ops.iter().enumerate() {
+        let e = Event { ts: k as u64 + 1, seq: k as u64 + 1, rec: from_record(r)? };
+        if *kind == b'c' {
+            p.commit(&e).map_err(|x| format!("commit {k}: {x:?}"))?;
+            h.push(e);
+            continue;
+        }
+        let got = p.decide(&e).map_err(|x| format!("decide {k}: {x:?}"))?;
+        // The policy verdict: the first rule that certainly denies; else undecided if any is.
+        let mut want = Some(false);
+        for r in &rules {
+            match model::denies(r, &h, &e) {
+                Some(true) => { want = Some(true); break; }
+                None => want = None,
+                Some(false) => {}
+            }
+        }
+        n += 1;
+        let ok = match got {
+            Verdict::Allow => want == Some(false),
+            Verdict::Deny(..) => { den += 1; want == Some(true) }
+            Verdict::Uncertified(..) => { unc += 1; true }
+        };
+        if !ok {
+            bad += 1;
+            if bad <= 3 { println!("  MISMATCH op {k}: tldr {got:?}, model {want:?}"); }
+        }
+        if *kind == b'k' && got == Verdict::Allow {
+            p.commit(&e).map_err(|x| format!("commit {k}: {x:?}"))?;
+            h.push(e);
+        }
+    }
+    println!("decisions={n} denies={den} uncertified={unc} mismatches={bad} history={}", h.len());
+    Ok(())
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     match a.get(1).map(String::as_str) {
@@ -1169,6 +1218,11 @@ fn main() {
             }
         }
         Some("report") => report(&a[2]),
+        Some("model") => {
+            if let Err(e) = model_check(&a[2]) {
+                println!("error={e}");
+            }
+        }
         _ => eprintln!("usage: bench gen <dir> <lock-history> | run <workload> | report <dir>"),
     }
 }
