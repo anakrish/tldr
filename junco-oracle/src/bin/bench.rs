@@ -1088,6 +1088,13 @@ fn report(dir: &str) {
 ns/us/ms; `med/p99`. `total` = sum of all timed commits + decides (for `validator*`, the single `check` call). \
 `rss` = peak RSS (VmHWM) of the process, `+` = growth over RSS after parsing the workload. \
 `hash` = FNV of the allow/deny sequence; `=` means identical to tldr.\n");
+    println!("**Cost model: the engines do their work at different times.** junco's commit appends the \
+event to its history (`History::push`), and its decide evaluates the rules against that history. tldr keeps no \
+history: its commit folds the event into bounded per-binding summaries, and its decide reads them. So tldr's \
+commit is the more expensive call, about 2× junco's on workloads with many distinct bindings, and its decide \
+the cheaper one, especially at p99. Commit-heavy workloads (for example `agentdojo`: ~100k commits to \
+1.7k decides) therefore favour junco's `total`, while decide-heavy ones favour tldr. tldr's memory stays \
+bounded by its caps whatever the history length; junco's grows with history.\n");
     for wl in files.iter().filter(|p| p.extension().is_some_and(|e| e == "wl")) {
         let stem = wl.file_stem().unwrap().to_string_lossy().to_string();
         let text = std::fs::read_to_string(wl).unwrap_or_default();
