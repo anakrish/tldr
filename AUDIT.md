@@ -47,7 +47,7 @@ every undecided head (177,041 on seeds 9–14) uncertified.
 | Metamorphic (`tests/metamorphic.rs`): renaming values; `Forbid r` ≡ `Require ¬r`; widening a window never lifts a count denial; `check` = `decide` then `commit`, and `decide` is pure | Pass |
 | junco's lock-policy no-surprise oracle (`junco-oracle/tests/lock_oracle.rs`), 4 configurations | Pass: no surprises in >10k grants and >10k denials each; >500 surprises without the policy, so the oracle has teeth |
 | Dogwood `expected.out`, the 9 expressible examples (`tests/dogwood.rs`) | 9/9 match |
-| Coverage-guided differential fuzzing (`fuzz/`, same model as `tests/reference.rs`) | 20 workers for 25 minutes (cut short when the machine was overloaded): 13.7M executions, 4,961 coverage edges, 0 crashes, timeouts or OOMs. Ran on the build before the R1–R5 fixes. |
+| Coverage-guided differential fuzzing (`fuzz/`, same model as `tests/reference.rs`) | 20 workers for 25 minutes (cut short when the machine was overloaded): 13.7M executions, 4,961 coverage edges, 0 crashes, timeouts or OOMs. Ran on the build before the R1–R5 fixes. Rerun on the final build (`edf5340`), 12 workers for the full 30 minutes: 9.8M executions, 5,178 coverage edges, 0 crashes, timeouts or OOMs. |
 | Independent review of SEMANTICS.md against `src/` | R1–R5 below; each reproduced before it was fixed |
 
 | # | Severity | Finding | Status |
