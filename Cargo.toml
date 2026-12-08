@@ -15,6 +15,7 @@ regorus = { path = "../regorus-optional-vstd", default-features = false, feature
 
 [lints.rust]
 unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
 
 [lints.clippy]
 unwrap_used = "deny"

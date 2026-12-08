@@ -303,6 +303,26 @@ fn step(tb: &Table, (s, w): Ws, c: usize, seq: u64) -> Ws {
     let t = tb.step(s, c);
     (t, if t == s { w } else { Some(seq) })
 }
+/// Record an event at `(ts, seq)` that resets and/or counts, keeping the latest `n` entries still
+/// in the window (the only ones that can matter from now on).
+fn record(g: &mut Ring, n: usize, within: Option<u64>, reset: bool, hit: bool, (ts, seq): (u64, u64)) {
+    let (rs, r) = g;
+    if reset {
+        r.clear();
+        *rs = Some(seq);
+    }
+    if hit {
+        r.push_back((ts, seq));
+    }
+    let old = |&(t, _): &(u64, u64)| within.is_some_and(|w| ts.saturating_sub(t) > w);
+    while r.len() > n || r.front().is_some_and(old) {
+        r.pop_front();
+    }
+}
+/// The entries still counting at time `now`.
+fn counting(g: &Ring, within: Option<u64>, now: u64) -> impl Iterator<Item = &(u64, u64)> + Clone {
+    (g.1).iter().filter(move |&&(ts, _)| within.is_none_or(|w| now.saturating_sub(ts) <= w))
+}
 /// The value at `p`, stepping into objects only; missing fields, steps into anything else, and
 /// non-finite numbers (NaN compares equal to everything) are absent.
 pub fn field<'a>(rec: &'a Value, p: &[Value]) -> Option<&'a Value> {
@@ -447,10 +467,7 @@ fn eval(t: &Tc, x: &mut Look, st: &[St]) -> Result<bool, Why> {
                 Ok(t.accepts(s))
             }
             (Some(Leaf::Count { n, within, .. }), _, Some(St::Ring(b))) => {
-                let now = x.now;
-                let live = (b.1)
-                    .iter()
-                    .filter(|&&(ts, _)| within.is_none_or(|w| now.saturating_sub(ts) <= w));
+                let live = counting(b, *within, x.now);
                 x.wit = x.wit.max(b.0).max(live.clone().map(|&(_, q)| q).max());
                 Ok(live.count().saturating_add(usize::from(x.grace == *i)) >= *n)
             }
@@ -1079,20 +1096,7 @@ impl Compiled {
                             },
                             St::Ring(g),
                         ) => {
-                            let (rs, r) = &mut **g;
-                            if reset.eval(b) {
-                                r.clear();
-                                *rs = Some(at.1);
-                            }
-                            if test.eval(b) {
-                                r.push_back((x.at.0, at.1));
-                            }
-                            let old = |&(t, _): &(u64, u64)| {
-                                within.is_some_and(|w| x.at.0.saturating_sub(t) > w)
-                            };
-                            while r.len() > *n || r.front().is_some_and(old) {
-                                r.pop_front();
-                            }
+                            record(g, *n, *within, reset.eval(b), test.eval(b), (x.at.0, at.1));
                             changed = true;
                         }
                         _ => {}
@@ -1289,5 +1293,39 @@ impl Compiled {
             }
         }
         Ok((held, wit, None))
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+    /// The bounded ring decides "at least `n` counting events in the window" exactly as the full
+    /// history would, for every sequence of up to 4 events (any `n` ≤ 3, any window, `now`).
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn ring_counts_like_full_history() {
+        let n: usize = kani::any();
+        kani::assume((1..=3).contains(&n));
+        let within: Option<u64> = if kani::any() { Some(kani::any::<u8>().into()) } else { None };
+        let mut g: Ring = (None, VecDeque::new());
+        let mut full: Vec<u64> = Vec::new();
+        let (mut ts, k): (u64, u8) = (0, kani::any());
+        kani::assume(k <= 4);
+        for seq in 0..u64::from(k) {
+            ts = ts.saturating_add(kani::any::<u8>().into());
+            let (reset, hit) = (kani::any(), kani::any());
+            if reset {
+                full.clear();
+            }
+            if hit {
+                full.push(ts);
+            }
+            record(&mut g, n, within, reset, hit, (ts, seq));
+        }
+        let now = ts.saturating_add(kani::any::<u8>().into());
+        let live = |t: &u64| within.is_none_or(|w| now.saturating_sub(*t) <= w);
+        let exact = full.iter().filter(|t| live(t)).count();
+        assert_eq!(counting(&g, within, now).count() >= n, exact >= n);
+        assert!(g.1.len() <= n);
     }
 }
