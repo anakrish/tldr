@@ -47,7 +47,7 @@ every undecided head (177,041 on seeds 9–14) uncertified.
 | Metamorphic (`tests/metamorphic.rs`): renaming values; `Forbid r` ≡ `Require ¬r`; widening a window never lifts a count denial; `check` = `decide` then `commit`, and `decide` is pure | Pass |
 | junco's lock-policy no-surprise oracle (`junco-oracle/tests/lock_oracle.rs`), 4 configurations | Pass: no surprises in >10k grants and >10k denials each; >500 surprises without the policy, so the oracle has teeth |
 | Dogwood `expected.out`, the 9 expressible examples (`tests/dogwood.rs`) | 9/9 match |
-| Coverage-guided differential fuzzing (`fuzz/`, same model as `tests/reference.rs`) | 30-minute campaign, 20 workers: see below |
+| Coverage-guided differential fuzzing (`fuzz/`, same model as `tests/reference.rs`) | 20 workers for 25 minutes (cut short when the machine was overloaded): 13.7M executions, 4,961 coverage edges, 0 crashes, timeouts or OOMs. Ran on the build before the R1–R5 fixes. |
 | Independent review of SEMANTICS.md against `src/` | R1–R5 below; each reproduced before it was fixed |
 
 | # | Severity | Finding | Status |
@@ -70,8 +70,13 @@ lazy tables, and the `keys`, `states` and `count` caps.
 | Arithmetic and cast lints (`arithmetic_side_effects`, `as_conversions`, `cast_possible_truncation`, `cast_sign_loss`, `cast_possible_wrap`) | 108 sites fixed, lints now `deny` in Cargo.toml with no `#[allow]` in `src/`. The real findings are L1–L4. Cost: under 1% instructions on sampled workloads; identical verdicts on 24 workloads. |
 | Adversarial rules and inputs (`tests/adversarial.rs`) | Exponential automata, 100k-deep and 100k-wide rules, key floods, 1 MiB values, 10k-field records, u64-edge windows: all refused or fast. Found F5. |
 | Stack at maximum depth (`tests/stack.rs`) | Six shapes at their deepest loadable form, 300 commits each, fit `depth` × 512 bytes. Measured need is under 384 KiB at ~1020 levels, about 30% margin over the documented budget. |
-| Kani harnesses | In progress |
-| Mutation testing | In progress |
+| Kani harnesses (`src/proofs.rs`, `rule::proofs`) | Proven for all inputs: an atom reads only its mask bits (so the class tables are exact); an atom on a field holding "none of its constants" is false (the wake index's premise); class enumeration visits every submask once. A ring-vs-full-history harness could not be checked: CBMC ran out of memory, or past 20 minutes, modelling `VecDeque` even at 3 events. That property stays covered differentially (reference sweeps, fuzzing). |
+| Mutation testing (149 mutants of comparisons, boolean operators, min/max, `true`/`false`, `±1`) | 104 killed (70%). Of the 45 survivors: 4 are in Kani-only code; 15 move a budget or cap check by one (`>` vs `>=`); 14 only cost speed or memory (skipped simplifications, extra splits, less pruning, `changed` flags); 10 are equivalent (in-range `.get` fallbacks, guarded or unreachable branches, trie level order). 1 was a real gap (M1); 1 is a weak spot (M2). |
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| M1 | Test gap | Weakening the signature-width check (`off > 64 \|\| …` to `&&`) survived: automata cap their classes first, but counters have no automaton, so 65 one-bit counters loaded and would shift out of the 64-bit signature. | Test added: `signatures_wider_than_64_bits_are_refused` (kills the mutant) |
+| M2 | Test gap (low) | Merging two rings' reset witnesses with `min` instead of `max` survived. The model checks a witness is sufficient (the prefix up to it denies) but such merges with different reset witnesses are rarely generated. | Open: witnesses stay sound by the model's check where exercised |
 
 | # | Severity | Finding | Status |
 |---|---|---|---|

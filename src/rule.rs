@@ -1295,37 +1295,3 @@ impl Compiled {
         Ok((held, wit, None))
     }
 }
-
-#[cfg(kani)]
-mod proofs {
-    use super::*;
-    /// The bounded ring decides "at least `n` counting events in the window" exactly as the full
-    /// history would, for every sequence of up to 4 events (any `n` ≤ 3, any window, `now`).
-    #[kani::proof]
-    #[kani::unwind(6)]
-    fn ring_counts_like_full_history() {
-        let n: usize = kani::any();
-        kani::assume((1..=3).contains(&n));
-        let within: Option<u64> = if kani::any() { Some(kani::any::<u8>().into()) } else { None };
-        let mut g: Ring = (None, VecDeque::new());
-        let mut full: Vec<u64> = Vec::new();
-        let (mut ts, k): (u64, u8) = (0, kani::any());
-        kani::assume(k <= 4);
-        for seq in 0..u64::from(k) {
-            ts = ts.saturating_add(kani::any::<u8>().into());
-            let (reset, hit) = (kani::any(), kani::any());
-            if reset {
-                full.clear();
-            }
-            if hit {
-                full.push(ts);
-            }
-            record(&mut g, n, within, reset, hit, (ts, seq));
-        }
-        let now = ts.saturating_add(kani::any::<u8>().into());
-        let live = |t: &u64| within.is_none_or(|w| now.saturating_sub(*t) <= w);
-        let exact = full.iter().filter(|t| live(t)).count();
-        assert_eq!(counting(&g, within, now).count() >= n, exact >= n);
-        assert!(g.1.len() <= n);
-    }
-}

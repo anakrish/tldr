@@ -306,3 +306,19 @@ fn ordering_compound_values_is_never_decided() {
     assert!(matches!(p.decide(&ev(0, r#"{"v":["a"]}"#)), Ok(Verdict::Uncertified(0, Why::Type))));
     assert!(matches!(p.decide(&ev(0, r#"{"v":[0]}"#)), Ok(Verdict::Uncertified(0, Why::Type))));
 }
+
+/// Mutation gap: counters have no automaton to cap their classes, so only the signature-width
+/// check stops 65+ atom bits (which would shift out of the 64-bit signature).
+#[test]
+fn signatures_wider_than_64_bits_are_refused() {
+    let count = |i: usize| Tail::Count {
+        n: 1,
+        test: is(&format!("f{i}"), Cmp::Gt, val(0u64)),
+        reset: Test::False,
+        within: None,
+    };
+    for (k, want) in [(64, Ok(())), (65, Err(Error::TooManyAtoms)), (70, Err(Error::TooManyAtoms))] {
+        let r = Policy::default().rule(&forbid(vec![], Tail::Or((0..k).map(count).collect())));
+        assert_eq!(r, want, "{k} one-bit atoms");
+    }
+}

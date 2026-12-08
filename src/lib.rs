@@ -4,6 +4,8 @@
 extern crate alloc;
 mod dfa;
 mod rule;
+#[cfg(kani)]
+mod proofs;
 use alloc::{boxed::Box, collections::BTreeMap, string::String, vec, vec::Vec};
 pub use regorus::Value;
 
