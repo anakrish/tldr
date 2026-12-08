@@ -268,6 +268,7 @@ pub enum Verdict {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 /// `TooBig`: over a table budget or nested deeper than [`Caps::depth`]. `Late`: rules must precede commits.
 /// `Full(rule, why)`: the commit was refused, unrecorded, as it would leave `rule` inexact.
+/// `NonFinite`: a constant is NaN or infinite (such fields are absent, and NaN has no order).
 pub enum Error {
     OutOfOrder,
     Unbound,
@@ -277,6 +278,7 @@ pub enum Error {
     BadCount,
     Late,
     Full(usize, Why),
+    NonFinite,
 }
 
 fn deep_t(t: &Test, d: usize) -> bool {

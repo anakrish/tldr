@@ -10,7 +10,7 @@ tagged with the test that checks it, or **untested**.
   normally an object).
 - The *history* is the sequence of committed events. `commit` requires `ts >= last.ts` and
   `seq > last.seq`, otherwise `OutOfOrder`. `decide` requires only `ts >= last.ts`; it never
-  records anything. Equal timestamps are allowed. *(probe P6; untested in the suite)*
+  records anything. Equal timestamps are allowed. *(regressions: `events_must_arrive_in_order`)*
 - Rules must all be added before the first commit (`Late`): a summary cannot be rebuilt from a
   history it never saw.
 
@@ -18,9 +18,11 @@ tagged with the test that checks it, or **untested**.
 
 - A path `a.b.c` indexes nested objects. A step into a non-object, or a missing key, yields
   *absent*. *(probe P3)*
-- `NaN` and `±∞` are *absent*: they cannot be ordered consistently. *(probe P3; untested)*
+- `NaN` and `±∞` are *absent*: they cannot be ordered consistently. *(reference model)*
 - `null`, booleans, strings, numbers, arrays and objects are ordinary values. Numbers compare
-  numerically: `1 == 1.0` and `0 == -0.0`, as values and as keys. *(probe P3, P4; untested)*
+  numerically: `1 == 1.0` and `0 == -0.0`, as values and as keys. *(reference model)*
+- Constants in rules must be finite: a rule with a NaN or `±∞` constant is refused at load
+  (`NonFinite`). *(regressions: `non_finite_constants_are_refused`)*
 
 ## Atoms: `field cmp operand`
 
@@ -32,7 +34,7 @@ The operand is a constant or a head variable.
 | same type as operand | `==` | `!=` | the type's order |
 | different type | false | true | **undecided** |
 
-- Ordering across types (`"5" < 9`) is *undecided*, never true or false. *(probe P2b, P8)*
+- Ordering across types (`"5" < 9`) is *undecided*, never true or false. *(reference model)*
 - Strings order by their UTF-8 bytes. Numbers order numerically.
 - In a tail, order comparisons take constants only; against a variable they are refused at load
   (`VarRelational`).
@@ -83,7 +85,7 @@ true.
 - Policy verdict, scanning rules in the order added:
   1. The first rule that certainly denies gives `Deny(rule, witness, expired)`.
   2. Otherwise, if some rule was undecided, `Uncertified(first such rule, why)`.
-  3. Otherwise `Allow`. *(probe P7)*
+  3. Otherwise `Allow`. *(reference model: joint policy)*
 - `witness` is the `seq` of the latest committed event the denial depends on (`None`: it holds
   of the empty history).
 - `expired = (seq, at)`: the denial exists because event `seq` stopped counting after time `at`
@@ -105,6 +107,7 @@ history would give, or the engine says it cannot certify one.
 | `BadCount` | A counter `n` outside `1..=count`. |
 | `VarRelational` | A tail order comparison against a variable. |
 | `Unbound` | A variable that is never bound. |
+| `NonFinite` | A NaN or infinite constant. |
 
 **At commit, all-or-nothing:**
 

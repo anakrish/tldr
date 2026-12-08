@@ -207,3 +207,33 @@ fn refused_commits_number_rules_as_verdicts_do() {
     p.rule(&forbid(vec![atom("u", Cmp::Eq, var("u"))], keyed)).unwrap();
     assert_eq!(p.commit(&ev(1, r#"{"u":"a"}"#)), Err(Error::Full(2, Why::KeyCap)));
 }
+
+#[test]
+fn non_finite_constants_are_refused() {
+    // Audit F4: NaN orders equal to everything, so a head `amount == NaN` matched every number
+    // (and in a tail failed as a spurious `TooBig`).
+    for c in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for cmp in [Cmp::Eq, Cmp::Ne, Cmp::Lt, Cmp::Ge] {
+            let mut p = Policy::default();
+            let head = forbid(vec![atom("amount", cmp, val(c))], Re::All);
+            assert_eq!(p.rule(&head), Err(Error::NonFinite));
+            let tail = forbid(vec![], Re::ever(is("amount", cmp, val(c))));
+            assert_eq!(p.rule(&tail), Err(Error::NonFinite));
+        }
+    }
+}
+
+#[test]
+fn events_must_arrive_in_order() {
+    let mut p = Policy::default();
+    p.rule(&forbid(vec![], Re::ever(is("x", Cmp::Eq, val(1u64))))).unwrap();
+    let e = |ts, seq| Event { ts, seq, rec: Value::from_json_str(r#"{"x":1}"#).unwrap() };
+    p.commit(&e(10, 5)).unwrap();
+    assert_eq!(p.decide(&e(9, 9)), Err(Error::OutOfOrder));
+    assert_eq!(p.commit(&e(9, 9)), Err(Error::OutOfOrder));
+    assert_eq!(p.commit(&e(10, 5)), Err(Error::OutOfOrder));
+    assert_eq!(p.check(&e(11, 4)), Err(Error::OutOfOrder));
+    // Equal timestamps are fine; `decide` does not look at `seq`, and records nothing.
+    assert!(p.decide(&e(10, 1)).is_ok());
+    assert_eq!(p.commit(&e(10, 6)), Ok(()));
+}

@@ -41,7 +41,21 @@ fn event(rng: &mut Rng, ts: u64, seq: u64) -> Event {
         Value::from(format!("r{}", rng.below(3))),
     );
     if rng.below(5) != 0 {
-        m.insert(Value::from("amount"), Value::from(rng.below(6)));
+        m.insert(Value::from("amount"), number(rng));
+    }
+    if rng.below(3) == 0 {
+        m.insert(Value::from("lim"), number(rng));
+    }
+    match rng.below(4) {
+        0 => {
+            let lvl: BTreeMap<Value, Value> =
+                [(Value::from("lvl"), Value::from(rng.below(3)))].into();
+            m.insert(Value::from("meta"), Value::from(lvl));
+        }
+        1 => {
+            m.insert(Value::from("meta"), Value::from(7u64));
+        }
+        _ => {}
     }
     if rng.below(4) != 0 {
         m.insert(
@@ -56,39 +70,91 @@ fn event(rng: &mut Rng, ts: u64, seq: u64) -> Event {
     }
 }
 
+/// Mostly small integers; sometimes the same number as a float, a fraction, a string, null, a
+/// boolean, or a non-finite number (absent).
+fn number(rng: &mut Rng) -> Value {
+    let n = rng.below(6);
+    match rng.below(16) {
+        0 => Value::from(f64::NAN),
+        1 => Value::from(f64::INFINITY),
+        2 => Value::Null,
+        3 => Value::Bool(n.is_multiple_of(2)),
+        4 => Value::from(n.to_string()),
+        5 => Value::from(n as f64),
+        6 => Value::from(n as f64 + 0.5),
+        _ => Value::from(n),
+    }
+}
+
+/// A rule constant: any kind of value `number` yields, but finite (others are refused at load).
+fn constant(rng: &mut Rng) -> Value {
+    loop {
+        let v = number(rng);
+        if !absent(&v) {
+            return v;
+        }
+    }
+}
+
 // ---- reference semantics -------------------------------------------------------------------
 type Env = BTreeMap<String, Value>;
 fn get<'a>(e: &'a Event, p: &[Value]) -> &'a Value {
     p.iter().fold(&e.rec, |v, k| &v[k])
 }
-fn holds(a: &Atom, e: &Event, env: &Env) -> bool {
+/// Missing, and non-finite numbers (which have no consistent order).
+fn absent(v: &Value) -> bool {
+    match v {
+        Value::Undefined => true,
+        Value::Number(n) => !n.as_f64().is_some_and(f64::is_finite),
+        _ => false,
+    }
+}
+/// `None`: undecided (an order comparison across types).
+fn holds(a: &Atom, e: &Event, env: &Env) -> Option<bool> {
     let v = get(e, &a.path);
     let rhs = match &a.op {
         Op::Const(c) => c,
         Op::Var(x) => &env[x],
     };
-    if *v == Value::Undefined {
-        return false;
+    if absent(v) {
+        return Some(false);
     }
     let same = std::mem::discriminant(v) == std::mem::discriminant(rhs);
     let o = v.cmp(rhs);
-    match a.cmp {
+    Some(match a.cmp {
         Cmp::Eq => o.is_eq(),
         Cmp::Ne => o.is_ne(),
-        Cmp::Lt => same && o.is_lt(),
-        Cmp::Le => same && o.is_le(),
-        Cmp::Gt => same && o.is_gt(),
-        Cmp::Ge => same && o.is_ge(),
+        _ if !same => return None,
+        Cmp::Lt => o.is_lt(),
+        Cmp::Le => o.is_le(),
+        Cmp::Gt => o.is_gt(),
+        Cmp::Ge => o.is_ge(),
+    })
+}
+/// Kleene logic: an undecided part matters only if it can change the result.
+fn test3(t: &Test, e: &Event, env: &Env) -> Option<bool> {
+    let set = |ts: &[Test], and: bool| {
+        let mut unknown = false;
+        for t in ts {
+            match test3(t, e, env) {
+                Some(b) if b != and => return Some(b),
+                None => unknown = true,
+                _ => {}
+            }
+        }
+        if unknown { None } else { Some(and) }
+    };
+    match t {
+        Test::True => Some(true),
+        Test::False => Some(false),
+        Test::Atom(a) => holds(a, e, env),
+        Test::And(ts) => set(ts, true),
+        Test::Or(ts) => set(ts, false),
     }
 }
+/// A test over a committed event: the engine must never have recorded an undecided one.
 fn test(t: &Test, e: &Event, env: &Env) -> bool {
-    match t {
-        Test::True => true,
-        Test::False => false,
-        Test::Atom(a) => holds(a, e, env),
-        Test::And(ts) => ts.iter().all(|t| test(t, e, env)),
-        Test::Or(ts) => ts.iter().any(|t| test(t, e, env)),
-    }
+    test3(t, e, env).unwrap_or_else(|| panic!("history holds an event undecided for {t:?}: {e:?}"))
 }
 fn matches(r: &Re, h: &[Event], env: &Env) -> bool {
     match r {
@@ -134,24 +200,30 @@ fn tail(t: &Tail, h: &[Event], env: &Env, now: u64) -> bool {
         Tail::Not(t) => !tail(t, h, env, now),
     }
 }
-fn denies(r: &Rule, h: &[Event], c: &Event) -> bool {
-    let mut env = Env::new();
+/// Whether `r` denies `c` after history `h`; `None` when an undecided head atom leaves it open.
+fn denies(r: &Rule, h: &[Event], c: &Event) -> Option<bool> {
+    let (mut env, mut unsure) = (Env::new(), false);
     for a in &r.head {
         if let (Op::Var(x), Cmp::Eq) = (&a.op, a.cmp) {
             if !env.contains_key(x) {
                 let v = get(c, &a.path);
-                if *v == Value::Undefined {
-                    return false;
+                if absent(v) {
+                    return Some(false);
                 }
                 env.insert(x.clone(), v.clone());
                 continue;
             }
         }
-        if !holds(a, c, &env) {
-            return false;
+        match holds(a, c, &env) {
+            Some(false) => return Some(false),
+            None => unsure = true,
+            Some(true) => {}
         }
     }
-    tail(&r.tail, h, &env, c.ts) == (r.mode == Mode::Forbid)
+    if unsure {
+        return None;
+    }
+    Some(tail(&r.tail, h, &env, c.ts) == (r.mode == Mode::Forbid))
 }
 
 // ---- rules --------------------------------------------------------------------------------
@@ -235,7 +307,10 @@ fn packs() -> Vec<Rule> {
 fn rand_test(g: &mut Rng) -> Test {
     // Variables also meet other fields (`owner` shares the principals' values), so rules join
     // values across fields and events, as in the refund rule.
-    match g.below(10) {
+    match g.below(13) {
+        10 => Test::Atom(atom("amount", rand_cmp(g), val(constant(g)))),
+        11 => Test::Atom(atom("meta.lvl", rand_cmp(g), val(g.below(3)))),
+        12 => Test::Atom(atom("lim", Cmp::Eq, val(constant(g)))),
         0 => me("principal", "p"),
         1 => not_me("resource", "r"),
         2 => is("action", ACTIONS[g.below(6) as usize]),
@@ -247,6 +322,9 @@ fn rand_test(g: &mut Rng) -> Test {
         8 => me("owner", "o"),
         _ => not_me("principal", "o"),
     }
+}
+fn rand_cmp(g: &mut Rng) -> Cmp {
+    [Cmp::Eq, Cmp::Ne, Cmp::Lt, Cmp::Le, Cmp::Gt, Cmp::Ge][g.below(6) as usize]
 }
 fn rand_re(g: &mut Rng, d: u32) -> Re {
     if d == 0 {
@@ -286,26 +364,49 @@ fn rand_rule(g: &mut Rng) -> Rule {
         } else {
             Mode::Require
         },
-        head: vec![
-            atom("principal", Cmp::Eq, var("p")),
-            atom("resource", Cmp::Eq, var("r")),
-            atom("owner", Cmp::Eq, var("o")),
-        ],
+        head: rand_head(g),
         tail: t,
     }
 }
+/// The three bindings the tails use, then sometimes: a constant, an order comparison against a
+/// constant of any kind, a repeated variable, and an order comparison against a variable.
+fn rand_head(g: &mut Rng) -> Vec<Atom> {
+    let mut h = vec![
+        atom("principal", Cmp::Eq, var("p")),
+        atom("resource", Cmp::Eq, var("r")),
+        atom("owner", Cmp::Eq, var("o")),
+    ];
+    if g.below(4) == 0 {
+        h.push(atom("action", Cmp::Eq, val(ACTIONS[g.below(6) as usize])));
+    }
+    if g.below(4) == 0 {
+        h.push(atom("amount", rand_cmp(g), val(constant(g))));
+    }
+    if g.below(4) == 0 {
+        h.push(atom("owner", Cmp::Ne, var("p")));
+    }
+    if g.below(4) == 0 {
+        h.push(atom("lim", Cmp::Eq, var("l")));
+        h.push(atom("amount", rand_cmp(g), var("l")));
+    }
+    if g.below(2) == 0 {
+        let i = g.below(h.len() as u64) as usize;
+        let a = h.remove(i);
+        // Keep each variable's first occurrence an `Eq`: move bindings only to the front.
+        if matches!(a.op, Op::Var(_)) && a.cmp == Cmp::Eq { h.insert(0, a) } else { h.push(a) }
+    }
+    h
+}
 
-/// Each rule runs in its own policy with its own history, so every rule is checked on every event.
-/// With `check`, only allowed events are recorded and refusals do not stop the stream.
-fn run(seed: u64, streams: usize, len: u64, caps: Caps, check: bool) -> [usize; 6] {
-    let [
-        mut decisions,
-        mut uncertified,
-        mut refused,
-        mut witnessed,
-        mut earlier,
-        mut expired,
-    ] = [0; 6];
+/// Each rule runs in its own policy with its own history, so every rule is checked on every event;
+/// all of a stream's rules (and a duplicate) also run together in one policy, checking how rule
+/// verdicts combine. With `check`, only allowed events are recorded and refusals do not stop the
+/// stream. Returns `[decisions, unexpected uncertified, refused at load, witnesses, earlier
+/// witnesses, expired, undecided heads]`; with default caps the only uncertified verdicts must be
+/// the undecided heads.
+fn run(seed: u64, streams: usize, len: u64, caps: Caps, check: bool) -> [usize; 7] {
+    let mut n = [0usize; 7];
+    let exact = !check && caps.keys == Caps::default().keys;
     let mut g = Rng(seed);
     for _ in 0..streams {
         let mut rules = packs();
@@ -316,10 +417,24 @@ fn run(seed: u64, streams: usize, len: u64, caps: Caps, check: bool) -> [usize; 
             let mut pol = Policy::new(caps);
             match pol.rule(&r) {
                 Ok(()) => cases.push((r, pol, Vec::new())),
-                Err(Error::TooBig) => refused += 1,
+                Err(Error::TooBig) => {
+                    if std::env::var("WHY").is_ok() {
+                        println!("TooBig: {r:?}");
+                    }
+                    n[2] += 1
+                }
                 Err(e) => panic!("{e:?}"),
             }
         }
+        // All rules in one policy, one of them twice (it shares the first copy's summary).
+        let mut all: Vec<Rule> = cases.iter().map(|c| c.0.clone()).collect();
+        if !all.is_empty() {
+            let i = g.below(all.len() as u64) as usize;
+            all.insert(g.below(all.len() as u64 + 1) as usize, all[i].clone());
+        }
+        let mut joint = Policy::new(caps);
+        all.iter().for_each(|r| joint.rule(r).unwrap());
+        let mut hj: Vec<Event> = Vec::new();
         let mut ts = 0;
         for seq in 0..len {
             ts += g.below(3);
@@ -333,39 +448,46 @@ fn run(seed: u64, streams: usize, len: u64, caps: Caps, check: bool) -> [usize; 
                 };
                 match got {
                     Verdict::Allow => {
-                        assert!(!want, "seed {seed} seq {seq}: allowed, want deny\n{rule:?}")
+                        assert_eq!(want, Some(false), "seed {seed} seq {seq}: allowed\n{rule:?}\n{e:?}")
                     }
                     Verdict::Deny(_, w, x) => {
-                        assert!(
+                        assert_eq!(
                             want,
+                            Some(true),
                             "seed {seed} seq {seq}: denied wrongly\n{rule:?}\n{h:?}\n{e:?}"
                         );
                         // The witness is exact: history up to and including it already yields the denial.
                         let upto = w.map_or(0, |q| {
                             h.iter().position(|x: &Event| x.seq == q).unwrap() + 1
                         });
-                        assert!(
+                        assert_eq!(
                             denies(rule, &h[..upto], &e),
+                            Some(true),
                             "seed {seed} seq {seq}: witness {w:?} too early\n{rule:?}"
                         );
-                        witnessed += 1;
-                        earlier += usize::from(upto < h.len());
+                        n[3] += 1;
+                        n[4] += usize::from(upto < h.len());
                         // An expired cause is exact: had that event not expired, it is allowed.
                         if let Some((q, at)) = x {
                             let i = h.iter().position(|x| x.seq == q).unwrap();
                             assert!(h[i].ts <= at && at < e.ts, "seed {seed} seq {seq}: {x:?}");
                             let mut fresh = h.clone();
                             fresh[i].ts = e.ts;
-                            assert!(
-                                !denies(rule, &fresh, &e),
+                            assert_eq!(
+                                denies(rule, &fresh, &e),
+                                Some(false),
                                 "seed {seed} seq {seq}: not expired {x:?}\n{rule:?}\n{h:?}\n{e:?}"
                             );
-                            expired += 1;
+                            n[5] += 1;
                         }
                     }
-                    Verdict::Uncertified(..) => uncertified += 1,
+                    Verdict::Uncertified(_, why) if want.is_none() => {
+                        assert_eq!(why, Why::Type, "seed {seed} seq {seq}: {rule:?}");
+                        n[6] += 1;
+                    }
+                    Verdict::Uncertified(..) => n[1] += 1,
                 }
-                decisions += 1;
+                n[0] += 1;
                 let keep = if check {
                     got == Verdict::Allow
                 } else {
@@ -375,12 +497,36 @@ fn run(seed: u64, streams: usize, len: u64, caps: Caps, check: bool) -> [usize; 
                     h.push(e.clone());
                 }
             }
+            // The joint verdict: the first certain denial, else the first undecided rule, else allow.
+            let wants: Vec<Option<bool>> = all.iter().map(|r| denies(r, &hj, &e)).collect();
+            let deny = wants.iter().position(|w| *w == Some(true));
+            let open = wants.iter().position(Option::is_none);
+            let got = if check { joint.check(&e).unwrap() } else { joint.decide(&e).unwrap() };
+            let ctx = || format!("seed {seed} seq {seq}: joint {got:?}, want {wants:?}\n{all:?}\n{e:?}");
+            match got {
+                Verdict::Allow => assert!(deny.is_none() && open.is_none(), "{}", ctx()),
+                Verdict::Deny(i, ..) => {
+                    assert_eq!(wants.get(i), Some(&Some(true)), "{}", ctx());
+                    assert!(!exact || deny == Some(i), "{}", ctx());
+                }
+                Verdict::Uncertified(i, why) => {
+                    assert!(!exact || (deny.is_none() && open == Some(i) && why == Why::Type), "{}", ctx());
+                    // Outside `check`, a type uncertainty is the head's (in `check` it may be a
+                    // refused commit, reported as uncertified).
+                    assert!(check || why != Why::Type || wants.get(i) == Some(&None), "{}", ctx());
+                }
+            }
+            let keep = if check { got == Verdict::Allow } else { joint.commit(&e).is_ok() };
+            if keep {
+                hj.push(e.clone());
+            }
         }
     }
     println!(
-        "{decisions} decisions, {uncertified} uncertified, {refused} rules refused at load, {witnessed} witnesses ({earlier} before the latest event, {expired} expired)"
+        "{} decisions, {} unexpected uncertified, {} rules refused at load, {} witnesses ({} before the latest event, {} expired), {} undecided heads",
+        n[0], n[1], n[2], n[3], n[4], n[5], n[6]
     );
-    [decisions, uncertified, refused, witnessed, earlier, expired]
+    n
 }
 
 fn env(name: &str, default: u64) -> u64 {
@@ -389,7 +535,7 @@ fn env(name: &str, default: u64) -> u64 {
 
 #[test]
 fn agrees_with_full_history() {
-    let [_, u, r, w, earlier, expired] = run(
+    let [_, u, r, w, earlier, expired, undecided] = run(
         env("SEED", 0x9e37_79b9_7f4a_7c15),
         env("STREAMS", 3000) as usize,
         env("LEN", 9),
@@ -402,6 +548,7 @@ fn agrees_with_full_history() {
         "witnesses should sometimes, not always, precede the latest event"
     );
     assert!(expired > 0, "some denials should be due to expiry");
+    assert!(undecided > 0, "some heads should be undecided (orders across types)");
 }
 
 #[test]

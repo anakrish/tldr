@@ -523,6 +523,13 @@ impl Head {
     /// The head, and its variables in binding order. The first occurrence of a variable must be
     /// an `Eq` atom, which binds it.
     pub fn new(r: &Rule) -> Result<(Self, Vec<String>), Error> {
+        let mut finite = true;
+        let mut look = |a: &Atom| finite &= !matches!(&a.op, Op::Const(c) if field(c, &[]).is_none());
+        r.head.iter().for_each(&mut look);
+        each_atom(&r.tail, &mut look);
+        if !finite {
+            return Err(Error::NonFinite);
+        }
         let mut vars: Vec<String> = Vec::new();
         for a in &r.head {
             if let Op::Var(x) = &a.op
