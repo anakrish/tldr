@@ -116,7 +116,7 @@ pub fn get<'a>(e: &'a Event, p: &[Value]) -> &'a Value {
 pub fn absent(v: &Value) -> bool {
     match v {
         Value::Undefined => true,
-        Value::Number(n) => !n.as_f64().is_some_and(f64::is_finite),
+        Value::Number(n) => !n.is_integer() && n.as_f64().is_none(),
         _ => false,
     }
 }

@@ -20,7 +20,8 @@ tagged with the test that checks it, or **untested**.
 
 - A path `a.b.c` indexes nested objects. A step into a non-object, or a missing key, yields
   *absent*. *(probe P3)*
-- `NaN` and `±∞` are *absent*: they cannot be ordered consistently. *(reference model)*
+- `NaN` and `±∞` are *absent*: they cannot be ordered consistently. Integers of any size are
+  finite, including those beyond 2^53. *(regressions: `large_integers_are_not_absent`)*
 - `null`, booleans, strings, numbers, arrays and objects are ordinary values. Numbers compare
   numerically: `1 == 1.0` and `0 == -0.0`, as values and as keys. *(reference model)*
 - Constants in rules must be finite: a rule with a NaN or `±∞` constant is refused at load
@@ -92,9 +93,12 @@ true.
 - `witness` is the `seq` of the latest committed event the denial depends on (`None`: it holds
   of the empty history).
 - `expired = (seq, at)`: the denial exists because event `seq` stopped counting after time `at`
-  (its `ts` plus the window). *(probe P5)* It is an explanation, not part of the verdict: when
-  given it is exact, but it may be `None` even so, e.g. when the verdict would flip only if two
-  events still counted, or the event had already expired at a later commit, which forgets it, or
+  (its `ts` plus the window, in the last window that held it). *(probe P5)* It is an
+  explanation, not part of the verdict: when given it is exact, with `seq` counting again in
+  every windowed counter at once, not one counter alone. *(regressions:
+  `expiry_explanations_restore_every_counter`)* It may be `None` even so, e.g. when the verdict
+  would flip only if two events still counted, when a counter's answer with `seq` restored is
+  not known, or the event had already expired at a later commit, which forgets it, or
   the key's cell was reclaimed into one whose expired events differ.
 - Rule indices are the order in which rules were added. Adding a rule equal to an earlier one is
   accepted, and it shares the earlier one's summary.
@@ -118,10 +122,13 @@ history would give, or the engine says it cannot certify one.
 **At commit, all-or-nothing:**
 
 - `commit` refuses the event, and records nothing, when some rule's summary would become
-  inexact: `Full(rule, why)`.
+  inexact: `Full(rule, why)`. A refused commit changes no later verdict, at any time: no summary
+  is compacted at the refused event's time unless every rule takes the event.
+  *(regressions: `refused_commits_change_nothing`)*
 - `why = KeyCap`: more than `keys` cells. Cells that summarize the same future as their else
-  branch are reclaimed first, including keys whose window entries have all expired.
-  *(regressions: `expired_windows_free_their_keys`)*
+  branch are reclaimed first, including keys whose window entries have all expired. The count
+  is the one after the event, so an event that retires keys fits at the cap. *(regressions:
+  `expired_windows_free_their_keys`, `state_reducing_commits_fit_at_the_cap`)*
 - `why = States`: the states cells hold at once exceed half a lazily built automaton's `states`
   (states the history has left are forgotten first, but only when that frees at least half the
   table, so forgetting stays amortized), or one transition would cost more than its work budget to

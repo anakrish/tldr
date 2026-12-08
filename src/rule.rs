@@ -344,7 +344,8 @@ pub fn field<'a>(rec: &'a Value, p: &[Value]) -> Option<&'a Value> {
         .try_fold(rec, |v, k| v.as_object().ok().and_then(|o| o.get(k)))?;
     match v {
         Value::Undefined => None,
-        Value::Number(n) if !n.as_f64().is_some_and(f64::is_finite) => None,
+        // Integers of any size are finite; `as_f64` alone would drop those beyond 2^53.
+        Value::Number(n) if !n.is_integer() && n.as_f64().is_none() => None,
         _ => Some(v),
     }
 }
@@ -482,7 +483,19 @@ fn eval(t: &Tc, x: &mut Look, st: &[St]) -> Result<bool, Why> {
             (Some(Leaf::Count { n, within, .. }), _, Some(St::Ring(b))) => {
                 let live = counting(b, *within, x.now);
                 x.wit = x.wit.max(b.0).max(live.clone().map(|&(_, q)| q).max());
-                Ok(live.count().saturating_add(usize::from(x.grace == *i)) >= *n)
+                let c = live.clone().count();
+                let Some(g) = x.grace.filter(|_| within.is_some()) else {
+                    return Ok(c >= *n);
+                };
+                // As if event `g` still counted: it does here if this ring holds it expired. It
+                // cannot if a reset followed it; otherwise only an answer it cannot change is known.
+                if b.1.iter().any(|&(_, q)| q == g) {
+                    Ok(c.saturating_add(usize::from(!live.clone().any(|&(_, q)| q == g))) >= *n)
+                } else if b.0.is_some_and(|r| r > g) || c >= *n || c.saturating_add(1) < *n {
+                    Ok(c >= *n)
+                } else {
+                    Err(Why::Internal)
+                }
             }
             _ => Err(Why::Internal),
         },
@@ -505,8 +518,8 @@ struct Look<'a> {
     ufs: &'a mut [Uf],
     now: u64,
     wit: Option<u64>,
-    /// A counter leaf to evaluate as if one more (expired) event still counted.
-    grace: usize,
+    /// An expired event (by seq) to evaluate as if it still counted, in every windowed counter.
+    grace: Option<u64>,
 }
 
 /// Class (regular leaf) or test/reset bits (counter) of a leaf under atom bits `b`.
@@ -976,7 +989,17 @@ impl Compiled {
     }
 
     /// Prepare the event for [`Self::commit`]; why committing it would not be exact, if so.
-    pub fn fits(&mut self, fs: &[Option<&Value>], cap: usize, now: u64) -> Result<(), Why> {
+    /// Whether `e` fits within `cap` cells. `Some`: only a copy compacted at `e.ts` and with `e`
+    /// committed fits; it replaces this summary if every rule fits, so a refused commit changes
+    /// nothing a later decision can see (compaction at `e.ts` forgets what earlier times need).
+    /// The tables' own growth and pruning here keep their meaning and are kept either way.
+    pub fn fits(
+        &mut self,
+        e: &crate::Event,
+        fs: &[Option<&Value>],
+        cap: usize,
+        last: u64,
+    ) -> Result<Option<Box<Self>>, Why> {
         let mut x = self.ev.take().unwrap_or_default();
         self.prep(&mut x, fs);
         // Explore the transitions this event takes from every held state of a partial table.
@@ -1003,14 +1026,37 @@ impl Compiled {
         } else if full {
             Err(Why::States)
         } else {
-            let fan = x.bits.len().min(self.fan);
-            let fit = |n: usize| !x.live(0, 0) || n.saturating_mul(fan) <= cap;
-            // Bulk advances can make branches the event did not name equal to their else branch;
-            // reclaim those before refusing.
-            if !fit(self.n) && (self.n > self.packed || now >= self.due) {
-                self.compact(now);
+            let grow = |c: &mut Self| {
+                let root = core::mem::replace(&mut c.root, Node::Cell(Box::default()));
+                let g = if x.live(0, 0) { c.growth(&x, fs, &root, 0, 0) } else { (0, false) };
+                c.root = root;
+                g
+            };
+            // Fast path: no event can split a cell into more than `fan`.
+            if self.n.saturating_mul(x.bits.len().min(self.fan)) <= cap {
+                self.ev = Some(x);
+                return Ok(None);
             }
-            if fit(self.n) { Ok(()) } else { Err(Why::KeyCap) }
+            let (mut g, mut drops) = grow(self);
+            // Compacting at the last committed time keeps every answer from then on: safe in place.
+            if self.n.saturating_add(g) > cap && (self.n > self.packed || last >= self.due) {
+                self.compact(last);
+                (g, drops) = grow(self);
+            }
+            if self.n.saturating_add(g) <= cap {
+                Ok(None)
+            } else if e.ts < self.due && !drops {
+                // Nothing expires by `e.ts` and the event removes nothing: it adds exactly `g`.
+                Err(Why::KeyCap)
+            } else {
+                // Try it: bulk advances can make branches equal to their else branch, windows
+                // expire, and the event itself can retire keys.
+                let mut t = Box::new(self.clone());
+                t.ev = Some(x.clone());
+                t.commit(e, fs);
+                t.compact(e.ts);
+                if t.n <= cap { Ok(Some(t)) } else { Err(Why::KeyCap) }
+            }
         };
         self.ev = Some(x);
         r
@@ -1036,6 +1082,12 @@ impl Compiled {
             }
         }
         self.root = root;
+        // Entries this event added may stop counting before those compaction last saw.
+        for l in &self.leaves {
+            if let Leaf::Count { within: Some(w), .. } = l {
+                self.due = self.due.min(e.ts.saturating_add(*w).saturating_add(1));
+            }
+        }
         self.ev = Some(x);
         if self
             .ufs
@@ -1126,6 +1178,47 @@ impl Compiled {
             }
         });
         self.due = due;
+    }
+
+    /// An upper bound on the cells [`Self::walk`] adds, and whether it may remove any. It adds
+    /// only by copying an else branch for a value the event names, and removes only branches it
+    /// steps; it visits the same nodes.
+    fn growth(&mut self, x: &Ev, fs: &[Option<&Value>], node: &Node, d: usize, p: usize) -> (usize, bool) {
+        let Node::Br(b) = node else {
+            return (0, false);
+        };
+        let (m, els) = (&b.0, &b.1);
+        let vs: &[usize] = x.vals.get(d).map_or(&[], |v| v);
+        let val = |q: &usize| fs.get(*q).copied().flatten();
+        let p0 = p.saturating_mul(x.radix(d));
+        let rest = x.live(d.saturating_add(1), p0);
+        let (mut g, mut drops) = (0usize, rest);
+        for (j, v) in vs.iter().filter_map(val).enumerate() {
+            let pj = p0.saturating_add(j).saturating_add(1);
+            let live = x.live(d.saturating_add(1), pj);
+            if !live && !rest {
+                continue;
+            }
+            let (h, r) = match m.get::<dyn Kv>(v) {
+                Some(c) => (self.growth(x, fs, c, d.saturating_add(1), pj).0, true),
+                None if self.split(x, fs, els, d.saturating_add(1), pj, p0) => {
+                    let (h, r) = self.growth(x, fs, els, d.saturating_add(1), pj);
+                    (cells(els).saturating_add(h), r)
+                }
+                None => (0, false),
+            };
+            g = g.saturating_add(h);
+            drops |= r;
+        }
+        if rest {
+            g = g.saturating_add(self.growth(x, fs, els, d.saturating_add(1), p0).0);
+            for (k, c) in m {
+                if !vs.iter().any(|q| val(q) == Some(&k.0)) {
+                    g = g.saturating_add(self.growth(x, fs, c, d.saturating_add(1), p0).0);
+                }
+            }
+        }
+        (g, drops)
     }
 
     /// Visit the cells this event can distinguish: step them (`gc` false), or afterwards drop
@@ -1335,24 +1428,36 @@ impl Compiled {
             ufs: &mut self.ufs,
             now,
             wit: None,
-            grace: usize::MAX,
+            grace: None,
         };
         let held = eval(&self.tail, &mut x, st)?;
         let wit = x.wit;
         if held == deny {
-            for (i, (l, s)) in self.leaves.iter().zip(st).enumerate() {
-                if let (
-                    Leaf::Count {
-                        within: Some(w), ..
-                    },
-                    St::Ring(b),
-                ) = (l, s)
-                    && let Some(&(ts, q)) = b.1.iter().rev().find(|e| now.saturating_sub(e.0) > *w)
-                {
-                    x.grace = i;
-                    if eval(&self.tail, &mut x, st)? != held {
-                        return Ok((held, wit, Some((q, ts.saturating_add(*w)))));
-                    }
+            // Candidates: the latest expired entry of each windowed counter. One is the cause only
+            // if keeping it fresh in every counter at once certainly changes the answer.
+            fn expired<'a>((l, s): (&Leaf, &'a St)) -> Option<(u64, &'a Ring)> {
+                match (l, s) {
+                    (Leaf::Count { within: Some(w), .. }, St::Ring(b)) => Some((*w, b)),
+                    _ => None,
+                }
+            }
+            let windows = || self.leaves.iter().zip(st).filter_map(expired);
+            let mut seen: Vec<u64> = Vec::new();
+            for (w, b) in windows() {
+                let Some(&(_, q)) = b.1.iter().rev().find(|e| now.saturating_sub(e.0) > w) else {
+                    continue;
+                };
+                if seen.contains(&q) {
+                    continue;
+                }
+                seen.push(q);
+                x.grace = Some(q);
+                if eval(&self.tail, &mut x, st) == Ok(!held) {
+                    // When it stopped counting in the last of the counters that held it.
+                    let at = windows()
+                        .filter_map(|(w, b)| b.1.iter().find(|e| e.1 == q).map(|e| e.0.saturating_add(w)))
+                        .max();
+                    return Ok((held, wit, at.map(|at| (q, at))));
                 }
             }
         }

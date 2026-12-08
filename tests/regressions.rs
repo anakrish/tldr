@@ -364,3 +364,67 @@ fn held_states_alone_count_against_the_state_cap() {
         }
     }
 }
+
+/// Integers beyond 2^53 are ordinary numbers, not absent. (Once, finiteness was judged by
+/// `as_f64`, which has no exact value for them, so a large amount slipped past `amount > 100`.)
+#[test]
+fn large_integers_are_not_absent() {
+    let mut p = Policy::default();
+    p.rule(&forbid(vec![atom("amount", Cmp::Gt, val(100u64))], Re::All)).unwrap();
+    for a in ["9007199254740993", "18446744073709551615", "123456789012345678901234567890"] {
+        let v = p.decide(&ev(1, &format!(r#"{{"amount":{a}}}"#))).unwrap();
+        assert!(matches!(v, Verdict::Deny(0, ..)), "{a}: {v:?}");
+    }
+}
+
+/// A refused commit changes nothing a later decision can see. (Once, a rule compacted its summary
+/// at the refused event's later time before another rule refused it, forgetting window entries
+/// that still counted for decisions at earlier times.)
+#[test]
+fn refused_commits_change_nothing() {
+    let mut p = Policy::new(Caps { keys: 2, ..Caps::default() });
+    let mine = || is("x", Cmp::Eq, val("a"));
+    let me = || Test::And(vec![mine(), is("k", Cmp::Eq, var("k"))]);
+    p.rule(&forbid(vec![atom("k", Cmp::Eq, var("k"))], Tail::within(me(), 10))).unwrap();
+    // Refuses any commit whose `y` it cannot order.
+    p.rule(&forbid(vec![], Re::ever(is("y", Cmp::Gt, val(5u64))))).unwrap();
+    p.commit(&ev(1, r#"{"k":1,"x":"a"}"#)).unwrap();
+    let before = p.decide(&ev(5, r#"{"k":1}"#)).unwrap();
+    assert!(matches!(before, Verdict::Deny(0, Some(1), None)), "{before:?}");
+    let late = Event { ts: 100, seq: 2, rec: Value::from_json_str(r#"{"k":2,"x":"a","y":"s"}"#).unwrap() };
+    assert!(p.commit(&late).is_err());
+    assert_eq!(p.decide(&ev(5, r#"{"k":1}"#)).unwrap(), before);
+}
+
+/// An expiry is reported only when keeping that event fresh, in every counter that saw it, would
+/// allow. (Once, each counter was restored alone: `Not(C) or C` always denies, yet restoring one
+/// copy of `C` flipped it.)
+#[test]
+fn expiry_explanations_restore_every_counter() {
+    let c = Tail::within(is("x", Cmp::Eq, val("a")), 10);
+    let mut p = Policy::default();
+    p.rule(&forbid(vec![], Tail::Or(vec![Tail::Not(Box::new(c.clone())), c]))).unwrap();
+    p.commit(&ev(1, r#"{"x":"a"}"#)).unwrap();
+    let v = p.decide(&ev(50, r#"{}"#)).unwrap();
+    assert!(matches!(v, Verdict::Deny(0, _, None)), "{v:?}");
+}
+
+/// A commit that retires a key fits even at the cap. (Once, the cap was checked against the worst
+/// case growth of any event, so with `keys = 2` consuming an approval was refused.)
+#[test]
+fn state_reducing_commits_fit_at_the_cap() {
+    let mut p = Policy::new(Caps { keys: 2, ..Caps::default() });
+    let id = |a: &str| Test::And(vec![is("action", Cmp::Eq, val(a)), is("id", Cmp::Eq, var("r"))]);
+    p.rule(&Rule {
+        mode: Mode::Require,
+        head: vec![atom("action", Cmp::Eq, val("refund")), atom("id", Cmp::Eq, var("r"))],
+        tail: Tail::Count { n: 1, test: id("approve"), reset: id("refund"), within: None },
+    })
+    .unwrap();
+    for i in 0..100u64 {
+        let approve = ev(2 * i, &format!(r#"{{"action":"approve","id":{i}}}"#));
+        assert_eq!(p.check(&approve), Ok(Verdict::Allow), "approve {i}");
+        let refund = ev(2 * i + 1, &format!(r#"{{"action":"refund","id":{i}}}"#));
+        assert_eq!(p.check(&refund), Ok(Verdict::Allow), "refund {i}");
+    }
+}

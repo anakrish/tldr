@@ -368,10 +368,11 @@ impl Policy {
         h.sum = match found {
             Some(k) => k,
             None => {
-                let (c, k) = (
-                    rule::Compiled::new(&r.tail, &vars, self.caps, &mut self.paths)?,
-                    self.sums.len(),
-                );
+                // A refused tail must not leave its paths behind: every event looks them up.
+                let n = self.paths.len();
+                let c = rule::Compiled::new(&r.tail, &vars, self.caps, &mut self.paths)
+                    .inspect_err(|_| self.paths.truncate(n))?;
+                let k = self.sums.len();
                 match c.wake() {
                     Some(w) => w.into_iter().for_each(|(p, v)| {
                         let at = self
@@ -472,19 +473,29 @@ impl Policy {
         }
         woke.sort_unstable();
         woke.dedup();
-        for &k in &woke {
-            if let Some((.., r)) = self.sums.get_mut(k)
-                && let Err(w) = r.fits(fs, self.caps.keys, e.ts)
-            {
-                // Reported as rules are numbered in verdicts: the first added rule on this summary.
-                let d = self.rules.iter().position(|(_, h)| h.sum == k);
-                let i = self.of.iter().position(|&x| Some(x) == d).unwrap_or(k);
-                return Err(Error::Full(i, w));
-            }
-        }
+        // All or nothing: no summary changes meaning until every woken one is known to fit.
+        let last = self.last.map_or(0, |l| l.0);
+        let mut tried = Vec::new();
         for &k in &woke {
             if let Some((.., r)) = self.sums.get_mut(k) {
-                r.commit(e, fs);
+                match r.fits(e, fs, self.caps.keys, last) {
+                    Ok(t) => tried.push(t),
+                    Err(w) => {
+                        // Reported as rules are numbered in verdicts: the first added rule on it.
+                        let d = self.rules.iter().position(|(_, h)| h.sum == k);
+                        let i = self.of.iter().position(|&x| Some(x) == d).unwrap_or(k);
+                        self.woke = woke;
+                        return Err(Error::Full(i, w));
+                    }
+                }
+            }
+        }
+        for (&k, t) in woke.iter().zip(tried) {
+            if let Some((.., r)) = self.sums.get_mut(k) {
+                match t {
+                    Some(t) => *r = *t,
+                    None => r.commit(e, fs),
+                }
             }
         }
         self.woke = woke;
@@ -501,5 +512,25 @@ impl Policy {
             },
             v => Ok(v),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A refused rule leaves no paths behind for every later event to look up.
+    #[test]
+    fn refused_loads_keep_no_paths() {
+        let count = |i: usize| Tail::Count {
+            n: 1,
+            test: Test::Atom(atom(&alloc::format!("f{i}"), Cmp::Gt, val(0u64))),
+            reset: Test::False,
+            within: None,
+        };
+        let wide = Rule { mode: Mode::Forbid, head: vec![], tail: Tail::Or((0..65).map(count).collect()) };
+        let mut p = Policy::default();
+        assert_eq!(p.rule(&wide), Err(Error::TooManyAtoms));
+        assert_eq!(p.paths.len(), 0);
     }
 }
