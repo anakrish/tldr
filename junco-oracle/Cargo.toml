@@ -1,0 +1,18 @@
+[package]
+name = "junco-oracle"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Standalone: keep cargo from looking for an enclosing workspace.
+[workspace]
+
+# tldr and junco cannot share a build: regorus pins vstd =0.0.0-2026-09-06-0133 while
+# junco-policy-main pins vstd =0.0.0-2026-10-04-0306. The junco side therefore runs as a
+# separate process, `junco-side/` (built by the tests on first use).
+[dependencies]
+tldr-policy = { path = ".." }
+regex-syntax = "=0.8.11"
+
+[profile.test]
+opt-level = 2

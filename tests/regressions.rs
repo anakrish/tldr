@@ -1,0 +1,183 @@
+//! Reproducers from review: each once gave a wrong answer, a crash, or unbounded work.
+#![allow(
+    clippy::unwrap_used,
+    clippy::std_instead_of_core,
+    clippy::std_instead_of_alloc
+)]
+use tldr::*;
+
+fn ev(seq: u64, j: &str) -> Event {
+    Event {
+        ts: seq,
+        seq,
+        rec: Value::from_json_str(j).unwrap(),
+    }
+}
+fn is(f: &str, c: Cmp, o: Op) -> Test {
+    Test::Atom(atom(f, c, o))
+}
+fn forbid(head: Vec<Atom>, tail: impl Into<Tail>) -> Rule {
+    Rule {
+        mode: Mode::Forbid,
+        head,
+        tail: tail.into(),
+    }
+}
+
+#[test]
+fn rules_cannot_be_added_after_commits() {
+    let mut p = Policy::default();
+    p.commit(&ev(0, r#"{"x":1}"#)).unwrap();
+    assert_eq!(
+        p.rule(&forbid(vec![], Re::ever(is("x", Cmp::Eq, val(1u64))))),
+        Err(Error::Late)
+    );
+}
+
+#[test]
+fn nan_is_an_absent_field() {
+    let mut p = Policy::default();
+    p.rule(&forbid(
+        vec![atom("f", Cmp::Eq, var("x"))],
+        Re::ever(is("g", Cmp::Eq, var("x"))),
+    ))
+    .unwrap();
+    let mut rec = ev(1, "{}");
+    rec.rec = Value::from(std::collections::BTreeMap::from([(
+        Value::from("g"),
+        Value::from(f64::NAN),
+    )]));
+    p.commit(&ev(0, r#"{"g":3}"#)).unwrap();
+    p.commit(&rec).unwrap();
+    assert_eq!(p.decide(&ev(2, r#"{"f":7}"#)).unwrap(), Verdict::Allow);
+    assert!(matches!(
+        p.decide(&ev(2, r#"{"f":3}"#)).unwrap(),
+        Verdict::Deny(0, Some(0), None)
+    ));
+}
+
+#[test]
+fn deep_nesting_is_refused_not_a_stack_overflow() {
+    let mut r = Re::Test(Test::True);
+    for _ in 0..5000 {
+        r = Re::Star(Box::new(Re::Not(Box::new(r))));
+    }
+    assert_eq!(
+        Policy::default().rule(&forbid(vec![], r.clone())),
+        Err(Error::TooBig)
+    );
+    std::mem::forget(r); // `Re`'s own drop recurses too
+}
+
+#[test]
+fn depth_within_caps_runs_on_a_small_stack() {
+    let run = || {
+        let leaf = Re::Test(is("n", Cmp::Eq, val(0)));
+        let r = (0..1000).fold(leaf, |e, k| match k % 2 {
+            0 => Re::Star(Box::new(e)),
+            _ => Re::Not(Box::new(e)),
+        });
+        let mut p = Policy::default();
+        p.rule(&forbid(vec![], r)).unwrap();
+        for i in 0..200 {
+            p.commit(&ev(i, &format!(r#"{{"n":{}}}"#, i % 3))).unwrap();
+        }
+        p.decide(&ev(200, "{}")).unwrap();
+    };
+    let h = std::thread::Builder::new().stack_size(512 << 10).spawn(run);
+    h.unwrap().join().unwrap();
+}
+
+#[test]
+fn many_tests_are_refused_before_exploring() {
+    // 40 constants of one field are 41 signatures; 40 fields are 2^40, refused up front.
+    let one = (0..40u64)
+        .map(|i| Re::Test(is("n", Cmp::Eq, val(i))))
+        .collect();
+    let mut p = Policy::default();
+    p.rule(&forbid(
+        vec![],
+        Re::Concat(vec![Re::All, Re::Union(one), Re::All]),
+    ))
+    .unwrap();
+    assert_eq!(p.decide(&ev(0, r#"{"n":7}"#)).unwrap(), Verdict::Allow);
+    p.commit(&ev(0, r#"{"n":39}"#)).unwrap();
+    assert!(matches!(
+        p.decide(&ev(1, r#"{"n":7}"#)).unwrap(),
+        Verdict::Deny(0, Some(0), None)
+    ));
+    let many = (0..40u64)
+        .map(|i| Re::Test(is(&format!("n{i}"), Cmp::Eq, val(i))))
+        .collect();
+    assert_eq!(
+        Policy::default().rule(&forbid(vec![], Re::Union(many))),
+        Err(Error::TooBig)
+    );
+}
+
+#[test]
+fn consumed_keys_are_freed() {
+    // A refund needs an approval of its id, and consumes it.
+    let id = |a: &str| {
+        Test::And(vec![
+            is("action", Cmp::Eq, val(a)),
+            is("id", Cmp::Eq, var("r")),
+        ])
+    };
+    let mut p = Policy::default();
+    p.rule(&Rule {
+        mode: Mode::Require,
+        head: vec![
+            atom("action", Cmp::Eq, val("refund")),
+            atom("id", Cmp::Eq, var("r")),
+        ],
+        tail: Tail::Count {
+            n: 1,
+            test: id("approve"),
+            reset: id("refund"),
+            within: None,
+        },
+    })
+    .unwrap();
+    let refund = |s: u64, i: u64| ev(s, &format!(r#"{{"action":"refund","id":{i}}}"#));
+    for i in 0..1000 {
+        p.commit(&ev(2 * i, &format!(r#"{{"action":"approve","id":{i}}}"#)))
+            .unwrap();
+        assert_eq!(p.decide(&refund(2 * i + 1, i)).unwrap(), Verdict::Allow);
+        p.commit(&refund(2 * i + 1, i)).unwrap();
+        assert!(matches!(
+            p.decide(&refund(2 * i + 2, i)).unwrap(),
+            Verdict::Deny(0, ..)
+        ));
+    }
+    assert!(p.cells() < 8, "{} cells", p.cells());
+}
+
+#[test]
+fn ordering_across_types_is_never_decided() {
+    // `"500" > 100` is neither true nor false: never let a string slip past a numeric limit.
+    let big = || atom("amount", Cmp::Gt, val(100u64));
+    let mut p = Policy::default();
+    p.rule(&forbid(vec![big()], Re::ever(is("x", Cmp::Eq, val(1u64)))))
+        .unwrap();
+    p.rule(&forbid(
+        vec![atom("y", Cmp::Eq, val(1u64))],
+        Re::ever(Test::Atom(big())),
+    ))
+    .unwrap();
+    let e = |s, j| ev(s, j);
+    assert_eq!(
+        p.decide(&e(0, r#"{"amount":"500"}"#)).unwrap(),
+        Verdict::Uncertified(0, Why::Type)
+    );
+    assert_eq!(
+        p.commit(&e(0, r#"{"amount":"500"}"#)),
+        Err(Error::Full(1, Why::Type))
+    );
+    p.commit(&e(0, r#"{"amount":500}"#)).unwrap();
+    assert!(matches!(
+        p.decide(&e(1, r#"{"y":1}"#)).unwrap(),
+        Verdict::Deny(1, Some(0), None)
+    ));
+    assert_eq!(p.decide(&e(1, r#"{"amount":7}"#)).unwrap(), Verdict::Allow);
+}

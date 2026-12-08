@@ -1,0 +1,15 @@
+[package]
+name = "junco-side"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+junco-policy = { path = "../../../junco-policy-main" }
+history-syntax = { path = "../../../junco-policy-main/crates/history-syntax", default-features = false, features = ["std"] }
+history-store = { path = "../../../junco-policy-main/crates/history-store", default-features = false, features = ["runtime", "std"] }
+history-semantics = { path = "../../../junco-policy-main/crates/history-semantics", default-features = false, features = ["runtime", "std", "cache", "bench-cursor-cache"] }
+junco-core = { path = "../../../junco-policy-main/crates/junco-core", default-features = false, features = ["std"] }
+lock_policy_harness = { package = "junco-policy-fuzz", path = "../../../junco-policy-main/fuzz" }

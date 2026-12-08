@@ -1,0 +1,28 @@
+[package]
+name = "tldr-policy"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "tldr"
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]
+regorus = { path = "../regorus-optional-vstd", default-features = false, features = ["arc", "no_std"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+std_instead_of_core = "deny"
+std_instead_of_alloc = "deny"
