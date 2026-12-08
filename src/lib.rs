@@ -457,7 +457,9 @@ impl Policy {
             if let Some((.., r)) = self.sums.get_mut(k)
                 && let Err(w) = r.fits(fs, self.caps.keys)
             {
-                let i = (self.rules.iter().position(|(_, h)| h.sum == k)).unwrap_or(k);
+                // Reported as rules are numbered in verdicts: the first added rule on this summary.
+                let d = self.rules.iter().position(|(_, h)| h.sum == k);
+                let i = self.of.iter().position(|&x| Some(x) == d).unwrap_or(k);
                 return Err(Error::Full(i, w));
             }
         }

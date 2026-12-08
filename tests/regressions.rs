@@ -181,3 +181,29 @@ fn ordering_across_types_is_never_decided() {
     ));
     assert_eq!(p.decide(&e(1, r#"{"amount":7}"#)).unwrap(), Verdict::Allow);
 }
+
+#[test]
+fn head_order_against_a_variable_of_another_type_is_uncertified() {
+    // Audit F2: `amt > x` with `x` bound to a string was taken as false, so the rule did not
+    // apply and the event was allowed.
+    let mut p = Policy::default();
+    let head = vec![atom("lim", Cmp::Eq, var("x")), atom("amt", Cmp::Gt, var("x"))];
+    p.rule(&forbid(head, Re::All)).unwrap();
+    let d = |p: &mut Policy, j| p.decide(&ev(1, j)).unwrap();
+    assert_eq!(d(&mut p, r#"{"lim":"3","amt":5}"#), Verdict::Uncertified(0, Why::Type));
+    assert_eq!(d(&mut p, r#"{"lim":3,"amt":5}"#), Verdict::Deny(0, None, None));
+    assert_eq!(d(&mut p, r#"{"lim":7,"amt":5}"#), Verdict::Allow);
+}
+
+#[test]
+fn refused_commits_number_rules_as_verdicts_do() {
+    // Audit F1: with a duplicate rule added earlier, `Full` named the rule by its position
+    // among distinct rules (1) instead of the order added (2).
+    let mut p = Policy::new(Caps { keys: 1, ..Caps::default() });
+    let once = forbid(vec![atom("req", Cmp::Eq, val("x"))], Re::ever(is("act", Cmp::Eq, val("a"))));
+    p.rule(&once).unwrap();
+    p.rule(&once).unwrap();
+    let keyed = Re::ever(is("u", Cmp::Eq, var("u")));
+    p.rule(&forbid(vec![atom("u", Cmp::Eq, var("u"))], keyed)).unwrap();
+    assert_eq!(p.commit(&ev(1, r#"{"u":"a"}"#)), Err(Error::Full(2, Why::KeyCap)));
+}

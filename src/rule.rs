@@ -547,14 +547,17 @@ impl Head {
     pub fn bind<'a>(&self, rec: &'a Value) -> Result<Option<Vec<Option<&'a Value>>>, Why> {
         let (mut bound, mut unsure): (Vec<Option<&Value>>, _) = (vec![None; self.vars], false);
         for a in &self.atoms {
+            // An undecided atom (ordering across types) cannot exclude the rule; unless another
+            // atom does, the verdict is uncertified.
+            let mut known = |v: &Value, w: &Value| {
+                let c = clash(a.cmp, v, w);
+                unsure |= c;
+                c || cmp(a.cmp, v, w)
+            };
             let ok = field(rec, &a.path).is_some_and(|v| match &a.rhs {
-                Rhs::Const(c) if clash(a.cmp, v, c) => {
-                    unsure = true;
-                    true
-                }
-                Rhs::Const(c) => cmp(a.cmp, v, c),
+                Rhs::Const(c) => known(v, c),
                 Rhs::Var(x) => match bound.get_mut(*x) {
-                    Some(Some(b)) => cmp(a.cmp, v, b),
+                    Some(Some(b)) => known(v, b),
                     Some(s) => {
                         *s = Some(v);
                         true
