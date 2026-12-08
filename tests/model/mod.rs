@@ -89,8 +89,8 @@ pub fn event(rng: &mut impl Pick, ts: u64, seq: u64) -> Event {
 pub fn number(rng: &mut impl Pick) -> Value {
     let n = rng.below(6);
     match rng.below(16) {
-        0 => Value::from(f64::NAN),
-        1 => Value::from(f64::INFINITY),
+        0 => Value::Number(f64::NAN.into()),
+        1 => Value::Number(f64::INFINITY.into()),
         2 => Value::Null,
         3 => Value::Bool(n.is_multiple_of(2)),
         4 => Value::from(n.to_string()),
@@ -110,7 +110,9 @@ pub fn constant(rng: &mut impl Pick) -> Value {
 // ---- reference semantics -------------------------------------------------------------------
 pub type Env = BTreeMap<String, Value>;
 pub fn get<'a>(e: &'a Event, p: &[Value]) -> &'a Value {
-    p.iter().fold(&e.rec, |v, k| &v[k])
+    p.iter()
+        .try_fold(&e.rec, |v, k| v.as_object().ok()?.get(k))
+        .unwrap_or(&Value::Undefined)
 }
 /// Missing, and non-finite numbers (which have no consistent order).
 pub fn absent(v: &Value) -> bool {
@@ -120,7 +122,7 @@ pub fn absent(v: &Value) -> bool {
         _ => false,
     }
 }
-/// `None`: undecided (an order comparison across types).
+/// `None`: undecided (an order comparison across types or of compound values).
 pub fn holds(a: &Atom, e: &Event, env: &Env) -> Option<bool> {
     let v = get(e, &a.path);
     let rhs = match &a.op {
@@ -131,11 +133,12 @@ pub fn holds(a: &Atom, e: &Event, env: &Env) -> Option<bool> {
         return Some(false);
     }
     let same = std::mem::discriminant(v) == std::mem::discriminant(rhs);
+    let scalar = matches!(v, Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_));
     let o = v.cmp(rhs);
     Some(match a.cmp {
         Cmp::Eq => o.is_eq(),
         Cmp::Ne => o.is_ne(),
-        _ if !same => return None,
+        _ if !same || !scalar => return None,
         Cmp::Lt => o.is_lt(),
         Cmp::Le => o.is_le(),
         Cmp::Gt => o.is_gt(),

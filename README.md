@@ -3,6 +3,10 @@
 *Too Long; Didn't Retain*: a small policy engine that answers questions about an event history
 without keeping the history.
 
+**Status: experimental, under active correctness review; not production-ready.**
+The current build requires external sibling
+checkouts; see [Building](#building).
+
 ## The premise
 
 Many authorization rules depend on what happened before:
@@ -19,59 +23,63 @@ TL;DR rests on three claims.
 
 ### 1. Keep facts, not events
 
-A rule never needs the whole history, only the few facts the history implies about that rule.
+For the supported rule language, the engine summarizes the facts needed from the history.
 For example:
 
 - which state of the rule's automaton each key has reached;
 - which counted events are still inside their time window.
 
 TL;DR keeps such a **summary** for each rule and key, and updates it when an event is committed.
-Memory is bounded by caps you choose (`Caps`), not by how many events have arrived.
+The number of retained summary cells and counter entries is bounded by caps you choose (`Caps`),
+not by how many events have arrived. This is not a byte-level memory limit: memory also depends
+on the number of rules and the sizes of retained keys and values.
 
-### 2. A decision is a lookup
+### 2. Decide from summaries
 
-All the work happens at commit, so a decision only reads the summaries:
+Most state-maintenance work happens at commit. A decision evaluates the summaries:
 
 - find the key's cell by following the bound values down a trie;
 - read an accept bit for each regular part;
 - count the live entries of each counter, which hold at most `n`.
 
-Nothing is scanned, replayed or computed from the past. A decision costs the same whether a
-million events came before it or none did. Its latency depends on the rule, not on the history,
-and so it is predictable.
+There is no scan or replay of the event history. Decisions still do work: binding fields,
+traversing the trie, evaluating boolean combinations, counting bounded entries, and looking for
+explanations. Their cost depends on the rules, active bindings, counter bounds, and value sizes,
+rather than requiring a walk through every past event.
 
 ### 3. Small code
 
-There is no history to store and no search to speed up. The engine therefore needs no caches,
-arenas, indexes over the past, or storage layer. What is left is small enough to read in full,
-and that makes it easier to trust:
+There is no event log, history index, or persistence layer in the engine. It uses automaton
+transition tables and summaries rather than a history-query subsystem. The implementation is
+small enough to read in full, which helps review but does not establish correctness:
 
-- About 2,400 lines of Rust in three files: `lib.rs` (API), `rule.rs` (summaries), `dfa.rs`
-  (automata).
+- About 2,200 lines of Rust code in three files: `lib.rs` (API), `rule.rs` (summaries), `dfa.rs`
+  (automata), excluding comments, blank lines, tests, and Kani proofs.
 - One direct dependency, `regorus`, for values and their order. The Verus feature is off, so it
   needs no `vstd`.
-- 23 crates in the normal dependency tree.
-- Plain standard collections only: `Vec`, `BTreeMap`, `VecDeque`.
-- No arena allocators, hash-consing, LRU caches, small-vector types or locks.
+- The engine's own storage uses standard collections: `Vec`, `BTreeMap`, `VecDeque`.
+- No custom arena allocator or persistence layer in the engine.
 - `unsafe` is forbidden. `unwrap`, `expect`, `panic`, unchecked indexing and unchecked arithmetic
   are denied by lint.
 - `no_std` compatible (with `alloc`).
 
-## What it guarantees
+## Intended contract
 
-Correctness comes before availability. When the engine cannot give a certain answer within its
-bounds, it says so instead of guessing:
+Correctness comes before availability. The intended contract is to return a certain answer or
+say that it cannot certify one within its bounds. Tests and focused proofs support this
+contract, but do not establish correctness of the whole implementation:
 
 - `Allow`: no rule is violated.
-- `Deny(rule, witness, expired)`: a rule is violated. It names the latest event the denial depends
-  on and, for windows, the event that stopped counting.
-- `Uncertified(rule, why)`: the answer would need more state than the caps allow (`KeyCap`,
-  `States`), or the rule orders values of different types (`Type`). The caller decides what to
-  do, usually deny or fall back to a history-based check.
+- `Deny(rule, witness, expired)`: a rule is violated, with optional witness and expiry metadata.
+  Expiry metadata is conservatively omitted when an event's deadline is no longer known or
+  another rule may apply under the counterfactual.
+- `Uncertified(rule, why)`: certification was refused because of a resource budget (`KeyCap`,
+  `States`) or an undecidable comparison (`Type`, including ordering compound values). The
+  caller decides what to do, usually deny or fall back to a history-based check. `commit`
+  reports a refusal as `Error::Full`; `check` converts that refusal to `Uncertified`.
 
-Uncertified answers are limited to the state needed *right now*. Expired windows, retired keys and
-automaton states no key still holds are reclaimed, so a long history alone does not cause
-refusals.
+The engine reclaims expired keys and unused automaton states. Admission can still be
+conservative, and automaton reclamation is amortized; optimal availability is not guaranteed.
 
 ## Where history still belongs
 
@@ -101,49 +109,80 @@ A rule has three parts:
 
 ```rust
 use tldr::*;
+use std::collections::BTreeMap;
 
-let mut p = Policy::default();
-// A refund of order $r requires an approval of $r since its last refund.
-p.rule(&Rule {
-    mode: Mode::Require,
-    head: vec![atom("action", Cmp::Eq, val("refund")), atom("id", Cmp::Eq, var("r"))],
-    tail: Tail::Count { n: 1, test: approve_of_r, reset: refund_of_r, within: None },
-})?;
+fn main() -> Result<(), Error> {
+    let of_order = |action: &str| Test::And(vec![
+        Test::Atom(atom("action", Cmp::Eq, val(action))),
+        Test::Atom(atom("id", Cmp::Eq, var("r"))),
+    ]);
+    let event = |ts, action: &str| Event {
+        ts,
+        seq: ts,
+        rec: Value::from(BTreeMap::from([
+            (Value::from("action"), Value::from(action)),
+            (Value::from("id"), Value::from(7u64)),
+        ])),
+    };
+    let mut p = Policy::default();
+    p.rule(&Rule {
+        mode: Mode::Require,
+        head: vec![atom("action", Cmp::Eq, val("refund")), atom("id", Cmp::Eq, var("r"))],
+        tail: Tail::Count {
+            n: 1,
+            test: of_order("approve"),
+            reset: of_order("refund"),
+            within: None,
+        },
+    })?;
 
-let v = p.check(&event)?; // decide, and commit if allowed
+    assert!(matches!(p.check(&event(0, "refund"))?, Verdict::Deny(..)));
+    assert_eq!(p.check(&event(1, "approve"))?, Verdict::Allow);
+    assert_eq!(p.check(&event(2, "refund"))?, Verdict::Allow);
+    assert!(matches!(p.check(&event(3, "refund"))?, Verdict::Deny(..)));
+    Ok(())
+}
 ```
 
-`SEMANTICS.md` is the precise definition of the rule language. Each statement there is tied to the
-test that checks it.
+`SEMANTICS.md` defines the intended rule semantics and links contracts to tests.
 
 ## How it is checked
 
-- **Reference model** (`tests/model/`): a brute-force evaluator over the full history. The engine
-  must agree with it on every answer it certifies. The model is compared against the engine by
-  randomized tests (`tests/reference.rs`), metamorphic tests, replay tests and a fuzzer (`fuzz/`).
-- **Kani proofs** of the atom-evaluation helpers (`cargo kani`).
-- **Regression tests** for every bug found by audit. Each test was confirmed to fail without its
-  fix. `AUDIT.md` records the findings.
-- **Benchmarks** (`junco-oracle/`) over 212 workloads. Results are in `junco-oracle/BENCH.md`.
+- **Reference model** (`tests/model/`): a brute-force evaluator over the full history, compared
+  against certified answers on generated inputs. Validation also includes metamorphic tests,
+  replay tests, and a fuzzer (`fuzz/`). Focused cases also check compound ordering and object-only
+  path traversal.
+- **Kani proofs** of selected atom-evaluation helpers (`cargo kani`), not the whole engine.
+- **Regression tests** for fixed audit findings. `AUDIT.md` records the audit history.
+- **Benchmarks** (`junco-oracle/`) over 216 workloads. The report in `junco-oracle/BENCH.md`
+  includes timings, memory measurements, and errors/refusals. Error cases are not valid
+  speed comparisons. These are local measurements, not repeated-trial confidence estimates.
 
 ## Trade-offs
 
 - **Commits do the work.** Most of the cost is at commit time, so a workload with many commits and
   few decisions pays for summaries it rarely reads.
-- **Bounded means refusable.** A rule whose live state really exceeds the caps gets `Uncertified`
-  instead of an answer.
+- **Bounded means refusable.** Resource limits can lead to `Uncertified` rather than an answer,
+  including conservative refusals before all capacity is used.
 - **No late rules or late events** without a replay by the harness, as described above.
 
 ## Building
 
-TL;DR expects sibling checkouts (see `HANDOFF.md`):
+The current tracked manifests use local path dependencies, so a fresh clone alone does not
+build. They expect these sibling checkouts:
 
-```
+```text
 repos/
   junco-alt-take1/        this crate (tldr-policy)
-  regorus-optional-vstd/  regorus, with Verus made optional
+  regorus-optional-vstd/  regorus, branch optional-vstd from anakrish/regorus
   junco-policy-main/      junco, used only by the benchmarks
 ```
+
+The Regorus branch is available at https://github.com/anakrish/regorus/tree/optional-vstd.
+The manifests do not currently pin its commit.
+Dependency pinning and clean-checkout validation remain prerequisites for a reproducible release.
+
+Once matching dependencies are available, the checks are:
 
 ```sh
 cargo clippy --all-targets && cargo test --release

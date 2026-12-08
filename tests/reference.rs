@@ -13,6 +13,7 @@
     clippy::cast_possible_wrap
 )]
 use tldr::*;
+use std::collections::{BTreeMap, BTreeSet};
 mod model;
 use model::*;
 
@@ -69,4 +70,52 @@ fn tight_budgets_only_add_uncertified() {
         true,
     );
     assert!(u > 0, "tight key budgets should produce some Uncertified");
+}
+
+#[test]
+fn reference_paths_only_descend_through_objects() {
+    for (value, rhs, matches) in [
+        (Value::from(vec![Value::from(7u64)]), 7u64, false),
+        (Value::from(BTreeSet::from([Value::from(0u64)])), 0, false),
+        (Value::from(BTreeMap::from([(Value::from(0u64), Value::from(7u64))])), 7, true),
+    ] {
+        let a = Atom {
+            path: vec![Value::from("v"), Value::from(0u64)],
+            cmp: Cmp::Eq,
+            op: val(rhs),
+        };
+        let e = Event {
+            ts: 0,
+            seq: 0,
+            rec: Value::from(BTreeMap::from([(Value::from("v"), value)])),
+        };
+        assert_eq!(holds(&a, &e, &Env::new()), Some(matches));
+        let mut p = Policy::default();
+        p.rule(&Rule { mode: Mode::Forbid, head: vec![a], tail: Re::All.into() }).unwrap();
+        let expected = if matches { Verdict::Deny(0, None, None) } else { Verdict::Allow };
+        assert_eq!(p.decide(&e), Ok(expected));
+    }
+}
+
+#[test]
+fn reference_compound_ordering_is_undecided() {
+    for (left, right) in [
+        (Value::from_json_str("[0]").unwrap(), Value::from_json_str("[1]").unwrap()),
+        (Value::from(BTreeSet::from([Value::from(0u64)])), Value::from(BTreeSet::from([Value::from(1u64)]))),
+        (Value::from_json_str(r#"{"k":0}"#).unwrap(), Value::from_json_str(r#"{"k":1}"#).unwrap()),
+    ] {
+        let e = Event {
+            ts: 0,
+            seq: 0,
+            rec: Value::from(BTreeMap::from([(Value::from("v"), left)])),
+        };
+        for cmp in [Cmp::Lt, Cmp::Le, Cmp::Gt, Cmp::Ge] {
+            let a = atom("v", cmp, val(right.clone()));
+            assert_eq!(holds(&a, &e, &Env::new()), None);
+            let mut p = Policy::default();
+            p.rule(&Rule { mode: Mode::Forbid, head: vec![a], tail: Re::All.into() }).unwrap();
+            assert_eq!(p.decide(&e), Ok(Verdict::Uncertified(0, Why::Type)));
+        }
+        assert_eq!(holds(&atom("v", Cmp::Eq, val(right)), &e, &Env::new()), Some(false));
+    }
 }

@@ -1046,7 +1046,6 @@ impl Compiled {
             if self.n.saturating_add(g) <= cap {
                 Ok(None)
             } else if e.ts < self.due && !drops {
-                // Nothing expires by `e.ts` and the event removes nothing: it adds exactly `g`.
                 Err(Why::KeyCap)
             } else {
                 // Try it: bulk advances can make branches equal to their else branch, windows
@@ -1180,12 +1179,11 @@ impl Compiled {
         self.due = due;
     }
 
-    /// An upper bound on the cells [`Self::walk`] adds, and whether it may remove any. It adds
-    /// only by copying an else branch for a value the event names, and removes only branches it
-    /// steps; it visits the same nodes.
+    /// An upper bound on the cells [`Self::walk`] adds, and whether compaction may reclaim any.
+    /// Counter classes can differ even when their resulting rings are equivalent.
     fn growth(&mut self, x: &Ev, fs: &[Option<&Value>], node: &Node, d: usize, p: usize) -> (usize, bool) {
         let Node::Br(b) = node else {
-            return (0, false);
+            return (0, self.leaves.iter().any(|l| matches!(l, Leaf::Count { .. })));
         };
         let (m, els) = (&b.0, &b.1);
         let vs: &[usize] = x.vals.get(d).map_or(&[], |v| v);
@@ -1453,6 +1451,10 @@ impl Compiled {
                 seen.push(q);
                 x.grace = Some(q);
                 if eval(&self.tail, &mut x, st) == Ok(!held) {
+                    // A saturated ring may have forgotten this event and a later expiry deadline.
+                    if windows().any(|(_, b)| !b.1.iter().any(|e| e.1 == q)) {
+                        continue;
+                    }
                     // The latest deadline it has already passed, excluding still-live windows.
                     let at = windows()
                         .filter_map(|(w, b)| {

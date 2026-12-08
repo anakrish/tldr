@@ -99,7 +99,8 @@ true.
   `expiry_explanations_restore_every_counter`, `expiry_explanations_exclude_live_windows`)*
   It may be `None` even so, e.g. when the verdict
   would flip only if two events still counted, when a counter's answer with `seq` restored is
-  not known, or the event had already expired at a later commit, which forgets it, or
+  not known, when saturation has forgotten a possible expiry deadline, when another rule's
+  head may apply, or the event had already expired at a later commit, which forgets it, or
   the key's cell was reclaimed into one whose expired events differ.
 - Rule indices are the order in which rules were added. Adding a rule equal to an earlier one is
   accepted, and it shares the earlier one's summary.

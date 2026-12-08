@@ -46,7 +46,7 @@ fn nan_is_an_absent_field() {
     let mut rec = ev(1, "{}");
     rec.rec = Value::from(std::collections::BTreeMap::from([(
         Value::from("g"),
-        Value::from(f64::NAN),
+        Value::Number(f64::NAN.into()),
     )]));
     p.commit(&ev(0, r#"{"g":3}"#)).unwrap();
     p.commit(&rec).unwrap();
@@ -216,9 +216,9 @@ fn non_finite_constants_are_refused() {
     for c in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         for cmp in [Cmp::Eq, Cmp::Ne, Cmp::Lt, Cmp::Ge] {
             let mut p = Policy::default();
-            let head = forbid(vec![atom("amount", cmp, val(c))], Re::All);
+            let head = forbid(vec![atom("amount", cmp, val(Value::Number(c.into())))], Re::All);
             assert_eq!(p.rule(&head), Err(Error::NonFinite));
-            let tail = forbid(vec![], Re::ever(is("amount", cmp, val(c))));
+            let tail = forbid(vec![], Re::ever(is("amount", cmp, val(Value::Number(c.into())))));
             assert_eq!(p.rule(&tail), Err(Error::NonFinite));
         }
     }
@@ -424,6 +424,65 @@ fn expiry_explanations_exclude_live_windows() {
         }
         assert_eq!(p.decide(&ev(11, "{}")), Ok(Verdict::Allow));
     }
+}
+
+#[test]
+fn expiry_explanations_omit_forgotten_deadlines() {
+    let mut p = Policy::default();
+    p.rule(&Rule {
+        mode: Mode::Require,
+        head: vec![],
+        tail: Tail::And(vec![
+            Tail::within(is("a", Cmp::Eq, val(true)), 1),
+            Tail::within(Test::True, 5),
+        ]),
+    }).unwrap();
+    p.commit(&ev(0, r#"{"a":true}"#)).unwrap();
+    assert_eq!(p.decide(&ev(6, "{}")), Ok(Verdict::Deny(0, None, Some((0, 5)))));
+    p.commit(&ev(1, r#"{"a":false}"#)).unwrap();
+    assert_eq!(p.decide(&ev(6, "{}")), Ok(Verdict::Deny(0, None, None)));
+}
+
+#[test]
+fn expiry_explanations_require_policy_wide_allowance() {
+    for (head, expired) in [
+        (vec![], None),
+        (vec![atom("kind", Cmp::Eq, val("other"))], Some((0, 1))),
+        (vec![atom("v", Cmp::Gt, val(0u64))], None),
+    ] {
+        let tail = Tail::within(Test::True, 1);
+        let mut p = Policy::default();
+        p.rule(&Rule { mode: Mode::Require, head: vec![], tail: tail.clone() }).unwrap();
+        p.rule(&forbid(head, tail)).unwrap();
+        p.commit(&ev(0, "{}")).unwrap();
+        let e = ev(2, r#"{"kind":"request","v":"text"}"#);
+        assert_eq!(p.decide(&e), Ok(Verdict::Deny(0, None, expired)));
+    }
+}
+
+#[test]
+fn repeated_resets_fit_after_trial_compaction() {
+    let test = |action| Test::And(vec![
+        is("x", Cmp::Eq, var("x")),
+        is("y", Cmp::Eq, var("y")),
+        is("action", Cmp::Eq, val(action)),
+    ]);
+    let mut p = Policy::new(Caps { keys: 4, ..Caps::default() });
+    p.rule(&Rule {
+        mode: Mode::Require,
+        head: vec![atom("x", Cmp::Eq, var("x")), atom("y", Cmp::Eq, var("y"))],
+        tail: Tail::Count { n: 1, test: test("add"), reset: test("reset"), within: None },
+    }).unwrap();
+    for (ts, record) in (0u64..).zip([
+        r#"{"x":0,"y":1,"action":"reset"}"#,
+        r#"{"x":3,"y":0,"action":"add"}"#,
+        r#"{"x":0,"y":1,"action":"reset"}"#,
+    ]) {
+        assert_eq!(p.commit(&ev(ts, record)), Ok(()));
+        assert!(p.cells() <= 4);
+    }
+    assert_eq!(p.decide(&ev(3, r#"{"x":3,"y":0}"#)), Ok(Verdict::Allow));
+    assert!(matches!(p.decide(&ev(3, r#"{"x":0,"y":1}"#)), Ok(Verdict::Deny(0, ..))));
 }
 
 /// A commit that retires a key fits even at the cap. (Once, the cap was checked against the worst

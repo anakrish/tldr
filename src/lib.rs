@@ -431,7 +431,13 @@ impl Policy {
             };
             let forbid = h.mode == Mode::Forbid;
             match c.decide(&b, e.ts, forbid) {
-                Ok((held, w, x)) if held == forbid => return Ok(Verdict::Deny(i, w, x)),
+                Ok((held, w, x)) if held == forbid => {
+                    // Restoring this rule's counter does not certify other applicable rules.
+                    let x = x.filter(|_| self.rules.iter().enumerate().all(|(j, (_, other))| {
+                        j == k || matches!(other.bind(&e.rec), Ok(None))
+                    }));
+                    return Ok(Verdict::Deny(i, w, x));
+                }
                 Err(w) if v == Verdict::Allow => v = Verdict::Uncertified(i, w),
                 _ => {}
             }
