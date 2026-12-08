@@ -39,16 +39,29 @@ Sweep: seeds 0–8 (3,000 streams of 20 events) and seeds 9–14 (20,000 streams
 16.8M decisions. All match: 0 unexpected `Uncertified`, every witness and expiry exact, and
 every undecided head (177,041 on seeds 9–14) uncertified.
 
-## Phase 2: correctness (planned)
+## Phase 2: correctness
 
-- ~~Close gaps 1–6 in the reference model and generators; sweep.~~ Done (F4 found).
-- An independent reviewer reads SEMANTICS.md against `src/`; each claim is verified before it
-  is recorded here.
-- junco's lock-policy fuzz harness with its file-tree oracle.
-- Coverage-guided differential fuzzing.
-- Dogwood `expected.out` for the expressible examples.
-- Metamorphic relations: renaming values; adding events no rule mentions; `Forbid r` ≡
-  `Require ¬r`; widening a window.
+| Check | Result |
+|---|---|
+| Gaps 1–6 closed in the reference model and generators | Done; found F4 |
+| Metamorphic (`tests/metamorphic.rs`): renaming values; `Forbid r` ≡ `Require ¬r`; widening a window never lifts a count denial; `check` = `decide` then `commit`, and `decide` is pure | Pass |
+| junco's lock-policy no-surprise oracle (`junco-oracle/tests/lock_oracle.rs`), 4 configurations | Pass: no surprises in >10k grants and >10k denials each; >500 surprises without the policy, so the oracle has teeth |
+| Dogwood `expected.out`, the 9 expressible examples (`tests/dogwood.rs`) | 9/9 match |
+| Coverage-guided differential fuzzing (`fuzz/`, same model as `tests/reference.rs`) | 30-minute campaign, 20 workers: see below |
+| Independent review of SEMANTICS.md against `src/` | R1–R5 below; each reproduced before it was fixed |
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| R1 | **High (crash / hang)** | The `depth` cap counted a flat `Concat` of n parts as depth 1, but it compiles to a chain n deep. Load overflowed the stack at n = 200,000, and took time ~n⁴ for smaller n (1,000 parts: >120 s). Derivative work was unmetered. | Fixed: a concatenation counts its length toward `depth`; derivatives are memoized per step; work (derivative steps, nodes built, set elements) is metered per transition and for the eager build. Past the eager budget the table is built lazily; a transition past its budget is refused like a state cap. `long_concatenations_are_refused_or_cheap` |
+| R2 | Medium (wrong answer, unusual input) | Paths stepped into arrays (by index) and sets (by element) through regorus indexing. SEMANTICS.md says a step into a non-object is absent, and tails (merge join) already treated it that way, so a head and a tail could see different values for one path. | Fixed: `field` steps into objects only. `paths_do_not_step_into_arrays_or_sets` |
+| R3 | Low (spurious refusals) | Bulk advances could make branches the event did not name equal to their else branch, but only named branches were compared. Distinct keys therefore filled `keys` (refused at commit 25 under a cap of 50 though 2 cells differed). | Fixed: before refusing with `KeyCap`, `compact` rebuilds the union-finds and drops branches equal to their else branch (at most once per growth). It ran 5,486 times (693 reclaiming) in one tight-cap sweep, all agreeing with the model. `converged_branches_do_not_fill_the_key_cap` |
+| R4 | Info (spec gap) | `expired` was not reported when a later commit had already forgotten the expired event, or when the verdict would flip only if two events still counted. | Documented: `expired` is exact when given, and best effort. Keeping forgotten events would cost memory on every counter. `expired_is_exact_when_given` |
+| R5 | Low (spec gap) | Order comparisons of arrays, sets and objects were decided by regorus's order on their elements, including across element types. | Fixed: such comparisons are undecided, like comparisons across types. `ordering_compound_values_is_never_decided` |
+| F5 | Medium (slow load) | Found by `tests/adversarial.rs`: a rule with 40,000 constants took 30 s to load (atoms interned by linear scan, and the class enumeration unmetered). | Fixed: atoms are indexed by a map, and class enumeration is metered (refused as `TooBig`). |
+
+Reviewer found nothing in: the wake index, union-find advance/split/same/lift, counter order and
+window, three-valued evaluation, number equality across representations, signature width and
+lazy tables, and the `keys`, `states` and `count` caps.
 
 ## Phase 3: robustness (planned)
 

@@ -12,12 +12,12 @@ use alloc::{
     vec::Vec,
 };
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Rhs {
     Const(Value),
     Var(usize),
 }
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct A {
     path: Path,
     cmp: Cmp,
@@ -297,9 +297,12 @@ fn step(tb: &Table, (s, w): Ws, c: usize, seq: u64) -> Ws {
     let t = tb.step(s, c);
     (t, if t == s { w } else { Some(seq) })
 }
-/// The value at `p`; missing fields and non-finite numbers (NaN compares equal to everything) are absent.
+/// The value at `p`, stepping into objects only; missing fields, steps into anything else, and
+/// non-finite numbers (NaN compares equal to everything) are absent.
 pub fn field<'a>(rec: &'a Value, p: &[Value]) -> Option<&'a Value> {
-    let v = p.iter().fold(rec, |v, k| &v[k]);
+    let v = p
+        .iter()
+        .try_fold(rec, |v, k| v.as_object().ok().and_then(|o| o.get(k)))?;
     match v {
         Value::Undefined => None,
         Value::Number(n) if !n.as_f64().is_some_and(f64::is_finite) => None,
@@ -340,9 +343,12 @@ pub fn fields<'a>(
 fn cmp(c: Cmp, a: &Value, b: &Value) -> bool {
     !clash(c, a, b) && c.holds(ord(a, b))
 }
-/// An order comparison across types (`"5" < 9`): neither true nor false, so never decided.
+/// An order comparison across types (`"5" < 9`), or of arrays, sets or objects (whose order
+/// would depend on their elements' types): neither true nor false, so never decided.
 fn clash(c: Cmp, a: &Value, b: &Value) -> bool {
-    !matches!(c, Cmp::Eq | Cmp::Ne) && core::mem::discriminant(a) != core::mem::discriminant(b)
+    let scalar = |v: &Value| matches!(v, Value::Number(_) | Value::String(_) | Value::Bool(_) | Value::Null);
+    !matches!(c, Cmp::Eq | Cmp::Ne)
+        && (core::mem::discriminant(a) != core::mem::discriminant(b) || !scalar(a))
 }
 /// `Value` order; short strings compare faster byte by byte than through `memcmp`.
 #[inline(always)]
@@ -608,6 +614,8 @@ pub struct Compiled {
     ufs: Vec<Uf>,
     root: Node,
     n: usize,
+    /// Cells right after the last [`Self::compact`]: compacting again before growth is futile.
+    packed: usize,
 }
 
 impl Compiled {
@@ -618,7 +626,8 @@ impl Compiled {
         caps: Caps,
         paths: &mut Vec<Path>,
     ) -> Result<Self, Error> {
-        let mut atoms: Vec<A> = Vec::new();
+        // Distinct atoms in first-seen order, and their index (rules may have many constants).
+        let (mut atoms, mut index): (Vec<A>, BTreeMap<A, usize>) = (Vec::new(), BTreeMap::new());
         // Per variable, its `Eq` and other occurrences in the tail.
         let mut occ = vec![(0usize, 0usize); vars.len()];
         let mut err = None;
@@ -633,7 +642,10 @@ impl Compiled {
                     {
                         *if a.cmp == Cmp::Eq { &mut o.0 } else { &mut o.1 } += 1;
                     }
-                    crate::intern(&mut atoms, a);
+                    index.entry(a).or_insert_with_key(|a| {
+                        atoms.push(a.clone());
+                        atoms.len() - 1
+                    });
                 }
                 Err(e) => err = Some(e),
             }
@@ -705,8 +717,8 @@ impl Compiled {
         }
         let mut intern = |a: &Atom| {
             let a = resolve(a, vars)?;
-            let i = atoms.iter().position(|b| *b == a);
-            i.and_then(|i| codes.get(i)).copied().ok_or(Error::TooBig)
+            let i = index.get(&a);
+            i.and_then(|&i| codes.get(i)).copied().ok_or(Error::TooBig)
         };
         let mut leaves = Vec::new();
         let tail = tail(t, &mut intern, &mut leaves, caps)?;
@@ -790,6 +802,7 @@ impl Compiled {
             ufs,
             root,
             n: 1,
+            packed: 0,
         })
     }
 
@@ -929,10 +942,15 @@ impl Compiled {
             Err(Why::Type)
         } else if full {
             Err(Why::States)
-        } else if !x.live(0, 0) || self.n.saturating_mul(x.bits.len().min(self.fan)) <= cap {
-            Ok(())
         } else {
-            Err(Why::KeyCap)
+            let fan = x.bits.len().min(self.fan);
+            let fit = |n: usize| !x.live(0, 0) || n.saturating_mul(fan) <= cap;
+            // Bulk advances can make branches the event did not name equal to their else branch;
+            // reclaim those before refusing.
+            if !fit(self.n) && self.n > self.packed {
+                self.compact();
+            }
+            if fit(self.n) { Ok(()) } else { Err(Why::KeyCap) }
         };
         self.ev = Some(x);
         r
@@ -956,20 +974,55 @@ impl Compiled {
                 u.advance(t, t.class(b0), e.seq);
             }
         }
-        if self.ufs.iter().any(|u| u.parent.len() > 2 * self.n + 64) {
-            let mut fresh: Vec<Uf> = self.leaves.iter().map(|_| Uf::default()).collect();
-            let ufs = &mut self.ufs;
-            each(&mut root, &mut |st| {
-                for ((s, u), f) in st.iter_mut().zip(ufs.iter_mut()).zip(fresh.iter_mut()) {
-                    if let St::Node(k) = s {
-                        *k = f.root(u.get(*k));
-                    }
-                }
-            });
-            self.ufs = fresh;
-        }
         self.root = root;
         self.ev = Some(x);
+        if self.ufs.iter().any(|u| u.parent.len() > 2 * self.n + 64) {
+            self.rebuild();
+        }
+    }
+
+    /// Fresh union-finds holding only the states cells are in (between commits).
+    fn rebuild(&mut self) {
+        let mut fresh: Vec<Uf> = self.leaves.iter().map(|_| Uf::default()).collect();
+        let ufs = &mut self.ufs;
+        each(&mut self.root, &mut |st| {
+            for ((s, u), f) in st.iter_mut().zip(ufs.iter_mut()).zip(fresh.iter_mut()) {
+                if let St::Node(k) = s {
+                    *k = f.root(u.get(*k));
+                }
+            }
+        });
+        self.ufs = fresh;
+    }
+
+    /// Drop every branch identical to its else branch (between commits). O(cells).
+    fn compact(&mut self) {
+        fn prune(n: &mut Node, ls: &[Leaf], ufs: &mut [Uf]) {
+            if let Node::Br(b) = n {
+                let (m, e) = &mut **b;
+                prune(e, ls, ufs);
+                m.retain(|_, c| {
+                    prune(c, ls, ufs);
+                    // Fresh union-finds have no pending advance (`mark` 0): `at` is unused.
+                    let drop = same(c, e, ls, ufs, (0, 0));
+                    if drop {
+                        lift(c, e, ls, ufs, (0, 0));
+                    }
+                    !drop
+                });
+            }
+        }
+        self.rebuild();
+        prune(&mut self.root, &self.leaves, &mut self.ufs);
+        // `lift` may detach witness-raised nodes: settle them now, not after the next advance.
+        for u in &mut self.ufs {
+            for r in core::mem::take(&mut u.pending) {
+                let s = u.get(r);
+                u.join(s, r);
+            }
+        }
+        self.n = cells(&self.root);
+        self.packed = self.n;
     }
 
     /// Visit the cells this event can distinguish: step them (`gc` false), or afterwards drop

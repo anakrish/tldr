@@ -237,3 +237,72 @@ fn events_must_arrive_in_order() {
     assert!(p.decide(&e(10, 1)).is_ok());
     assert_eq!(p.commit(&e(10, 6)), Ok(()));
 }
+
+/// R1: a flat concatenation nests as deep as it is long, and its derivatives cost work too.
+#[test]
+fn long_concatenations_are_refused_or_cheap() {
+    let u = Re::Union(vec![Re::Eps, Re::Test(is("x", Cmp::Eq, val(1)))]);
+    for n in [200, 1000, 200_000] {
+        let t = std::time::Instant::now();
+        let r = Policy::default().rule(&forbid(vec![], Re::Concat(vec![u.clone(); n])));
+        assert!(matches!(r, Ok(()) | Err(Error::TooBig)), "n={n}: {r:?}");
+        assert!(t.elapsed().as_secs() < 5, "n={n}: {:?}", t.elapsed());
+    }
+}
+
+/// R2: paths step into objects only; an array index or set element is absent.
+#[test]
+fn paths_do_not_step_into_arrays_or_sets() {
+    let mut p = Policy::default();
+    p.rule(&forbid(vec![atom("tags.admin", Cmp::Eq, val("admin"))], Re::All)).unwrap();
+    let mut rec = Value::new_object();
+    let mut set = Value::new_set();
+    set.as_set_mut().unwrap().insert(Value::from("admin"));
+    rec.as_object_mut().unwrap().insert(Value::from("tags"), set);
+    assert_eq!(p.decide(&Event { ts: 0, seq: 0, rec }), Ok(Verdict::Allow));
+    let a = Atom { path: vec![Value::from("a"), Value::from(0u64)], cmp: Cmp::Eq, op: val(7u64) };
+    let mut p = Policy::default();
+    p.rule(&forbid(vec![a], Re::All)).unwrap();
+    assert_eq!(p.decide(&ev(0, r#"{"a":[7]}"#)), Ok(Verdict::Allow));
+}
+
+/// R3: branches a bulk advance made equal to the else branch are reclaimed before refusing.
+#[test]
+fn converged_branches_do_not_fill_the_key_cap() {
+    let mut p = Policy::new(Caps { keys: 50, ..Caps::default() });
+    let u = || atom("user", Cmp::Eq, var("u"));
+    p.rule(&forbid(vec![u()], Re::Concat(vec![Re::All, Re::Test(Test::Atom(u()))]))).unwrap();
+    for i in 0..500u64 {
+        p.commit(&ev(i, &format!(r#"{{"user":"u{i}"}}"#))).unwrap();
+    }
+    assert!(p.cells() < 50, "cells {}", p.cells());
+    assert!(matches!(p.decide(&ev(500, r#"{"user":"u499"}"#)), Ok(Verdict::Deny(0, Some(499), _))));
+    assert_eq!(p.decide(&ev(500, r#"{"user":"u498"}"#)), Ok(Verdict::Allow));
+}
+
+/// R4: `expired` is sound but may be missing once a later commit forgot the event.
+#[test]
+fn expired_is_exact_when_given() {
+    let u = || Test::Atom(atom("user", Cmp::Eq, var("u")));
+    let mut p = Policy::default();
+    let tail = Tail::Count { n: 2, test: u(), reset: Test::False, within: Some(10) };
+    p.rule(&Rule { mode: Mode::Require, head: vec![atom("user", Cmp::Eq, var("u"))], tail }).unwrap();
+    let a = |ts, seq| Event { ts, seq, rec: Value::from_json_str(r#"{"user":"a"}"#).unwrap() };
+    p.commit(&a(0, 1)).unwrap();
+    p.commit(&a(5, 2)).unwrap();
+    assert_eq!(p.decide(&a(10, 9)), Ok(Verdict::Allow));
+    let d = p.decide(&a(11, 9));
+    assert!(matches!(d, Ok(Verdict::Deny(0, _, Some((1, 10))))), "{d:?}");
+    p.commit(&a(20, 3)).unwrap();
+    let d = p.decide(&a(21, 9));
+    assert!(matches!(d, Ok(Verdict::Deny(0, Some(3), None | Some((2, 15))))), "{d:?}");
+}
+
+/// R5: order comparisons of arrays, sets or objects are never decided.
+#[test]
+fn ordering_compound_values_is_never_decided() {
+    let mut p = Policy::default();
+    p.rule(&forbid(vec![atom("v", Cmp::Lt, val(Value::from_json_str("[1]").unwrap()))], Re::All)).unwrap();
+    assert!(matches!(p.decide(&ev(0, r#"{"v":["a"]}"#)), Ok(Verdict::Uncertified(0, Why::Type))));
+    assert!(matches!(p.decide(&ev(0, r#"{"v":[0]}"#)), Ok(Verdict::Uncertified(0, Why::Type))));
+}

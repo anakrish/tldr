@@ -25,6 +25,12 @@ struct Dfa {
     nodes: Vec<(N, bool)>,
     ids: BTreeMap<N, u32>,
     tests: Vec<Test<Code>>,
+    /// Derivative work done, and where it stops: past `limit`, `deriv` returns at once and the
+    /// result is discarded (the transition is refused).
+    work: usize,
+    limit: usize,
+    /// Derivatives by the current signature: shared subterms are derived once.
+    memo: BTreeMap<u32, u32>,
 }
 
 impl Dfa {
@@ -33,6 +39,9 @@ impl Dfa {
             nodes: Vec::new(),
             ids: BTreeMap::new(),
             tests: Vec::new(),
+            work: 0,
+            limit: usize::MAX,
+            memo: BTreeMap::new(),
         };
         for n in [N::Empty, N::Eps, N::All] {
             d.mk(n);
@@ -47,6 +56,7 @@ impl Dfa {
         self.nodes.get(i as usize).is_some_and(|n| n.1)
     }
     fn mk(&mut self, n: N) -> u32 {
+        self.work = self.work.saturating_add(1);
         if let Some(&i) = self.ids.get(&n) {
             return i;
         }
@@ -96,6 +106,8 @@ impl Dfa {
                 _ => v.push(x),
             }
         }
+        // Sorting and interning cost about the flattened size.
+        self.work = self.work.saturating_add(v.len());
         if v.contains(&zero) {
             return zero;
         }
@@ -123,7 +135,24 @@ impl Dfa {
             _ => self.mk(N::Not(a)),
         }
     }
+    /// The derivative of `i` by an event with signature `s`.
+    fn derive(&mut self, i: u32, s: u64) -> u32 {
+        self.memo.clear();
+        self.deriv(i, s)
+    }
     fn deriv(&mut self, i: u32, s: u64) -> u32 {
+        if let Some(&d) = self.memo.get(&i) {
+            return d;
+        }
+        self.work = self.work.saturating_add(1);
+        if self.work > self.limit {
+            return EMPTY;
+        }
+        let d = self.deriv1(i, s);
+        self.memo.insert(i, d);
+        d
+    }
+    fn deriv1(&mut self, i: u32, s: u64) -> u32 {
         match self.node(i) {
             N::Empty | N::Eps => EMPTY,
             N::All => ALL,
@@ -195,6 +224,9 @@ impl Dfa {
 const UNSET: u32 = u32::MAX;
 /// The most states explored before the history needs them.
 const EAGER: usize = 1 << 10;
+/// Derivative work (steps and set elements) allowed for one transition, and for the eager build.
+const STEP_WORK: usize = 1 << 20;
+const EAGER_WORK: usize = 1 << 22;
 
 /// A regular part as a transition table over classes. State 0 is the start. Explored whole when
 /// small; else grown, up to `cap` cells, as the history reaches states ([`Self::fill`]).
@@ -233,7 +265,8 @@ impl Table {
         let mut s = 0;
         while s < t.accept.len() {
             for c in 0..t.idle.len() {
-                if t.fill(s as u32, c).is_err() || t.accept.len() > EAGER {
+                let work = t.lazy.as_ref().map_or(0, |z| z.d.work);
+                if t.fill(s as u32, c).is_err() || t.accept.len() > EAGER || work > EAGER_WORK {
                     return Self::start(r, f, cap);
                 }
             }
@@ -257,10 +290,9 @@ impl Table {
         let start = d.re(r, f)?;
         // Classes: signatures that satisfy the same tests. Enumerate the values of the bits read.
         let mask = d.tests.iter().fold(0, |m, t| m | t.mask());
-        if 1u64
-            .checked_shl(mask.count_ones())
-            .is_none_or(|n| n > cap as u64)
-        {
+        // Enumerating classes evaluates every test on every signature value: bound that work too.
+        let sigs = 1u64.checked_shl(mask.count_ones());
+        if sigs.is_none_or(|n| n > cap as u64 || n.saturating_mul(d.tests.len() as u64) > (cap as u64) << 12) {
             return Err(Error::TooBig);
         }
         let (mut map, mut ids, mut reps) = (BTreeMap::new(), BTreeMap::new(), Vec::new());
@@ -325,7 +357,13 @@ impl Table {
         let (Some(&n), Some(&sig)) = (z.states.get(s as usize), z.reps.get(c)) else {
             return Err(());
         };
-        let m = z.d.deriv(n, sig);
+        // A transition may take work linear in the rule's size, and at least `STEP_WORK`.
+        let step = STEP_WORK.max(z.d.nodes.len().saturating_mul(4));
+        z.d.limit = z.d.work.saturating_add(step);
+        let m = z.d.derive(n, sig);
+        if z.d.work > z.d.limit {
+            return Err(());
+        }
         let id = match z.ids.get(&m) {
             Some(&id) => id,
             None => {

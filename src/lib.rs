@@ -288,7 +288,9 @@ fn deep_r(r: &Re, d: usize) -> bool {
     d == 0
         || match r {
             Re::Test(t) => deep_t(t, d - 1),
-            Re::Union(v) | Re::Concat(v) | Re::Inter(v) => v.iter().any(|r| deep_r(r, d - 1)),
+            Re::Union(v) | Re::Inter(v) => v.iter().any(|r| deep_r(r, d - 1)),
+            // A concatenation is a chain: its parts nest `len` deep.
+            Re::Concat(v) => v.len() >= d || v.iter().any(|r| deep_r(r, d - v.len())),
             Re::Star(r) | Re::Not(r) => deep_r(r, d - 1),
             Re::Empty | Re::All | Re::Eps => false,
         }

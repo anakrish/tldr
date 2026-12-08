@@ -31,8 +31,9 @@ The operand is a constant or a head variable.
 | Field | `Eq` | `Ne` | `Lt Le Gt Ge` |
 |---|---|---|---|
 | absent | false | **false** | false |
-| same type as operand | `==` | `!=` | the type's order |
+| same type as operand | `==` | `!=` | the type's order (scalars) |
 | different type | false | true | **undecided** |
+| array, set or object | `==` | `!=` | **undecided** |
 
 - Ordering across types (`"5" < 9`) is *undecided*, never true or false. *(reference model)*
 - Strings order by their UTF-8 bytes. Numbers order numerically.
@@ -89,7 +90,9 @@ true.
 - `witness` is the `seq` of the latest committed event the denial depends on (`None`: it holds
   of the empty history).
 - `expired = (seq, at)`: the denial exists because event `seq` stopped counting after time `at`
-  (its `ts` plus the window). *(probe P5)*
+  (its `ts` plus the window). *(probe P5)* It is an explanation, not part of the verdict: when
+  given it is exact, but it may be `None` even so, e.g. when the verdict would flip only if two
+  events still counted, or the event had already expired at a later commit, which forgets it.
 - Rule indices are the order in which rules were added. Adding a rule equal to an earlier one is
   accepted, and it shares the earlier one's summary.
 
@@ -102,7 +105,7 @@ history would give, or the engine says it cannot certify one.
 
 | Error | Cause |
 |---|---|
-| `TooBig` | Nesting deeper than `depth`, or an automaton over its budget. |
+| `TooBig` | Nesting deeper than `depth` (a concatenation of n parts nests n deep), or an automaton over its budget. |
 | `TooManyAtoms` | More atoms than one event's signature can hold. |
 | `BadCount` | A counter `n` outside `1..=count`. |
 | `VarRelational` | A tail order comparison against a variable. |
@@ -114,7 +117,8 @@ history would give, or the engine says it cannot certify one.
 - `commit` refuses the event, and records nothing, when some rule's summary would become
   inexact: `Full(rule, why)`.
 - `why = KeyCap`: more than `keys` cells.
-- `why = States`: a lazily built automaton reached `states`.
+- `why = States`: a lazily built automaton reached `states`, or one transition would cost more
+  than its work budget to build.
 - `why = Type`: the event's field is undecided for a rule's order comparison, so no exact
   summary exists. *(probe P8)*
 - A refused event is not part of the history. `check` reports it as `Uncertified`.
