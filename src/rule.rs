@@ -4,6 +4,7 @@ use crate::dfa::Table;
 use crate::{
     Atom, Caps, Cmp, Code, Error, Event, Mode, Op, Path, Re, Rule, Tail, Test, Value, Why,
 };
+use crate::{ix, wide};
 use alloc::{
     boxed::Box,
     collections::{BTreeMap, VecDeque, btree_map::Entry},
@@ -114,7 +115,12 @@ impl Eq for Key {}
 fn cells(n: &Node) -> usize {
     match n {
         Node::Cell(_) => 1,
-        Node::Br(b) => b.0.values().map(cells).sum::<usize>() + cells(&b.1),
+        Node::Br(b) => {
+            b.0.values()
+                .map(cells)
+                .sum::<usize>()
+                .saturating_add(cells(&b.1))
+        }
     }
 }
 fn each(n: &mut Node, f: &mut impl FnMut(&mut [St])) {
@@ -168,12 +174,12 @@ struct Uf {
 impl Uf {
     fn find(&mut self, mut x: u32) -> u32 {
         loop {
-            let p = self.parent.get(x as usize).copied().unwrap_or(x);
+            let p = self.parent.get(ix(x)).copied().unwrap_or(x);
             if p == x {
                 return x;
             }
-            let g = self.parent.get(p as usize).copied().unwrap_or(p);
-            if let Some(s) = self.parent.get_mut(x as usize) {
+            let g = self.parent.get(ix(p)).copied().unwrap_or(p);
+            if let Some(s) = self.parent.get_mut(ix(x)) {
                 *s = g;
             }
             x = p;
@@ -181,7 +187,7 @@ impl Uf {
     }
     fn get(&mut self, n: u32) -> Ws {
         let r = self.find(n);
-        self.state.get(r as usize).copied().unwrap_or((0, None))
+        self.state.get(ix(r)).copied().unwrap_or((0, None))
     }
     fn node(&mut self, s: Ws) -> u32 {
         let r = u32::try_from(self.parent.len()).unwrap_or(u32::MAX);
@@ -215,12 +221,12 @@ impl Uf {
     fn join(&mut self, s: Ws, r: u32) {
         match self.roots.entry(s) {
             Entry::Occupied(to) => {
-                if let Some(p) = self.parent.get_mut(r as usize) {
+                if let Some(p) = self.parent.get_mut(ix(r)) {
                     *p = *to.get();
                 }
             }
             Entry::Vacant(e) => {
-                if let Some(x) = self.state.get_mut(r as usize) {
+                if let Some(x) = self.state.get_mut(ix(r)) {
                     *x = s;
                 }
                 e.insert(r);
@@ -446,7 +452,7 @@ fn eval(t: &Tc, x: &mut Look, st: &[St]) -> Result<bool, Why> {
                     .iter()
                     .filter(|&&(ts, _)| within.is_none_or(|w| now.saturating_sub(ts) <= w));
                 x.wit = x.wit.max(b.0).max(live.clone().map(|&(_, q)| q).max());
-                Ok(live.count() + usize::from(x.grace == *i) >= *n)
+                Ok(live.count().saturating_add(usize::from(x.grace == *i)) >= *n)
             }
             _ => Err(Why::Internal),
         },
@@ -511,10 +517,10 @@ impl Ev {
     fn live(&self, d: usize, p: usize) -> bool {
         let b = self.blk.get(d).copied().unwrap_or(1);
         let at = |i: usize| self.diff.get(i).copied().unwrap_or(0);
-        at((p + 1) * b) > at(p * b)
+        at(p.saturating_add(1).saturating_mul(b)) > at(p.saturating_mul(b))
     }
     fn radix(&self, d: usize) -> usize {
-        self.vals.get(d).map_or(1, |v| v.len() + 1)
+        self.vals.get(d).map_or(1, |v| v.len().saturating_add(1))
     }
 }
 
@@ -640,11 +646,12 @@ impl Compiled {
                     if let Rhs::Var(x) = &a.rhs
                         && let Some(o) = occ.get_mut(*x)
                     {
-                        *if a.cmp == Cmp::Eq { &mut o.0 } else { &mut o.1 } += 1;
+                        let o = if a.cmp == Cmp::Eq { &mut o.0 } else { &mut o.1 };
+                        *o = o.saturating_add(1);
                     }
                     index.entry(a).or_insert_with_key(|a| {
                         atoms.push(a.clone());
-                        atoms.len() - 1
+                        atoms.len().saturating_sub(1)
                     });
                 }
                 Err(e) => err = Some(e),
@@ -680,30 +687,38 @@ impl Compiled {
                             .map(|b| b.0)
                         {
                             if let Rhs::Const(c) = &b.rhs {
-                                let k = m.len() as u64 + 1;
+                                let k = wide(m.len()).saturating_add(1);
                                 m.entry(Key(c.clone())).or_insert(k);
                                 ne |= b.cmp == Cmp::Ne;
                             }
                         }
-                        let none = if ne { m.len() as u64 + 1 } else { 0 };
-                        let w = 64 - none.max(m.len() as u64).leading_zeros();
+                        let none = if ne {
+                            wide(m.len()).saturating_add(1)
+                        } else {
+                            0
+                        };
+                        let w = 64u32.saturating_sub(none.max(wide(m.len())).leading_zeros());
                         groups.push((p, u8::try_from(off).unwrap_or(u8::MAX), m, none));
-                        off += w;
+                        off = off.saturating_add(w);
                     }
                     let g = groups.iter().find(|g| g.0 == p);
-                    let v = g.and_then(|g| g.2.get(c as &dyn Kv)).copied().unwrap_or(0);
-                    let w = g.map_or(0, |g| 64 - g.3.max(g.2.len() as u64).leading_zeros());
+                    let v = g.and_then(|g| g.2.get::<dyn Kv>(c)).copied().unwrap_or(0);
+                    let w = g.map_or(0, |g| {
+                        64u32.saturating_sub(g.3.max(wide(g.2.len())).leading_zeros())
+                    });
                     Code {
                         off: g.map_or(0, |g| g.1),
-                        w: w as u8,
-                        v: v as u16,
+                        // Both fit once `off <= 64` and `atoms.len() <= u16::MAX`, checked below.
+                        w: u8::try_from(w).unwrap_or(u8::MAX),
+                        v: u16::try_from(v).unwrap_or(u16::MAX),
                         ne: a.cmp == Cmp::Ne,
                     }
                 }
                 _ => {
-                    off += 1;
+                    let o = off;
+                    off = off.saturating_add(1);
                     Code {
-                        off: (off - 1) as u8,
+                        off: u8::try_from(o).unwrap_or(u8::MAX),
                         w: 1,
                         v: 1,
                         ne: false,
@@ -725,9 +740,9 @@ impl Compiled {
         // Trie levels: the tail's variables, most `Eq` occurrences first. A variable shared by
         // several tests splits the cells before those that only one test names.
         let mut ord: Vec<usize> = (0..vars.len())
-            .filter(|&x| occ.get(x).is_some_and(|o| o.0 + o.1 > 0))
+            .filter(|&x| occ.get(x).is_some_and(|o| o.0.saturating_add(o.1) > 0))
             .collect();
-        ord.sort_by_key(|&x| occ.get(x).map(|&(e, n)| (usize::MAX - e, n)));
+        ord.sort_by_key(|&x| occ.get(x).map(|&(e, n)| (usize::MAX.saturating_sub(e), n)));
         let level = |x: &usize| ord.iter().position(|y| y == x);
         let vat: Vec<_> = (atoms.iter().enumerate())
             .filter_map(|(i, a)| match &a.rhs {
@@ -742,7 +757,7 @@ impl Compiled {
                     crate::intern(&mut paths, &a.path);
                 }
             }
-            p.saturating_mul(paths.len() + 1)
+            p.saturating_mul(paths.len().saturating_add(1))
         });
         // Every event is examined under up to `fan` projections.
         if fan > 1 << 12 {
@@ -812,7 +827,7 @@ impl Compiled {
         x.clash = false;
         for (p, off, m, none) in &self.groups {
             if let Some(v) = g(*p) {
-                b0 |= m.get(v as &dyn Kv).copied().unwrap_or(*none) << off;
+                b0 |= m.get::<dyn Kv>(v).copied().unwrap_or(*none) << off;
             }
         }
         for (bit, p, c, k) in &self.rels {
@@ -846,10 +861,10 @@ impl Compiled {
             }
         }
         x.blk.clear();
-        x.blk.resize(levels + 1, 1);
+        x.blk.resize(levels.saturating_add(1), 1);
         for d in (0..levels).rev() {
-            let r = x.vals.get(d).map_or(1, |v| v.len() + 1);
-            let below = x.blk.get(d + 1).copied().unwrap_or(1);
+            let r = x.vals.get(d).map_or(1, |v| v.len().saturating_add(1));
+            let below = x.blk.get(d.saturating_add(1)).copied().unwrap_or(1);
             if let Some(b) = x.blk.get_mut(d) {
                 *b = below.saturating_mul(r);
             }
@@ -859,11 +874,14 @@ impl Compiled {
         x.bits.push(b0);
         for (st, &m) in x.set.iter().zip(&self.lmask) {
             // In place, back to front: entry `i` becomes entries `i * r ..= i * r + st.len()`.
-            let (n, r) = (x.bits.len(), st.len() + 1);
-            x.bits.resize(n * r, 0);
+            let (n, r) = (x.bits.len(), st.len().saturating_add(1));
+            x.bits.resize(n.saturating_mul(r), 0);
             for i in (0..n).rev() {
                 let b = x.bits.get(i).copied().unwrap_or(0);
-                if let Some(o) = x.bits.get_mut(i * r..(i + 1) * r) {
+                if let Some(o) = x
+                    .bits
+                    .get_mut(i.saturating_mul(r)..i.saturating_add(1).saturating_mul(r))
+                {
                     for (o, t) in o
                         .iter_mut()
                         .zip(core::iter::once(b).chain(st.iter().map(|&t| (b & !m) | t)))
@@ -879,15 +897,15 @@ impl Compiled {
         x.c0.extend(self.leaves.iter().map(|l| class(l, b0)));
         x.diff.clear();
         x.diff.push(0);
-        let mut k = 0;
+        let mut k = 0u32;
         for &b in &x.bits {
-            k += u32::from(
+            k = k.saturating_add(u32::from(
                 all || self
                     .leaves
                     .iter()
                     .zip(&x.c0)
                     .any(|(l, &c)| class(l, b) != c),
-            );
+            ));
             x.diff.push(k);
         }
     }
@@ -976,7 +994,11 @@ impl Compiled {
         }
         self.root = root;
         self.ev = Some(x);
-        if self.ufs.iter().any(|u| u.parent.len() > 2 * self.n + 64) {
+        if self
+            .ufs
+            .iter()
+            .any(|u| u.parent.len() > self.n.saturating_mul(2).saturating_add(64))
+        {
             self.rebuild();
         }
     }
@@ -1081,13 +1103,13 @@ impl Compiled {
         };
         let vs: &[usize] = x.vals.get(d).map_or(&[], |v| v);
         let val = |q: &usize| fs.get(*q).copied().flatten();
-        let p0 = p * x.radix(d);
+        let p0 = p.saturating_mul(x.radix(d));
         // Bindings equal to no event value at this level: if they change, every value the event
         // names here must split off, changed or not.
-        let rest = x.live(d + 1, p0);
+        let rest = x.live(d.saturating_add(1), p0);
         let mut changed = false;
         for (j, v) in vs.iter().filter_map(val).enumerate() {
-            let live = x.live(d + 1, p0 + j + 1);
+            let live = x.live(d.saturating_add(1), p0.saturating_add(j).saturating_add(1));
             if !live && !rest {
                 continue;
             }
@@ -1095,19 +1117,41 @@ impl Compiled {
                 Entry::Occupied(mut o) if live => {
                     let c = o.get_mut();
                     // Without `rest` the else branch is not walked: compare now, while at hand.
-                    let cc = self.walk(x, fs, c, d + 1, p0 + j + 1);
+                    let cc = self.walk(
+                        x,
+                        fs,
+                        c,
+                        d.saturating_add(1),
+                        p0.saturating_add(j).saturating_add(1),
+                    );
                     changed |= cc;
                     if !rest && cc && same(c, els, &self.leaves, &mut self.ufs, at) {
                         lift(c, els, &self.leaves, &mut self.ufs, at);
-                        self.n -= cells(c);
+                        self.n = self.n.saturating_sub(cells(c));
                         o.remove();
                     }
                 }
-                Entry::Vacant(e) if (live || rest) && self.split(x, fs, els, d + 1, p0 + j + 1, p0) => {
+                Entry::Vacant(e)
+                    if (live || rest)
+                        && self.split(
+                            x,
+                            fs,
+                            els,
+                            d.saturating_add(1),
+                            p0.saturating_add(j).saturating_add(1),
+                            p0,
+                        ) =>
+                {
                     let mut c = els.clone();
-                    self.n += cells(&c);
+                    self.n = self.n.saturating_add(cells(&c));
                     if live {
-                        self.walk(x, fs, &mut c, d + 1, p0 + j + 1);
+                        self.walk(
+                            x,
+                            fs,
+                            &mut c,
+                            d.saturating_add(1),
+                            p0.saturating_add(j).saturating_add(1),
+                        );
                     }
                     e.insert(c);
                     changed = true;
@@ -1116,16 +1160,16 @@ impl Compiled {
             }
         }
         if rest {
-            let ec = self.walk(x, fs, els, d + 1, p0);
+            let ec = self.walk(x, fs, els, d.saturating_add(1), p0);
             // Only branches that changed (or whose else branch did) can have converged with it.
             m.retain(|k, c| {
                 let named = vs.iter().any(|q| val(q) == Some(&k.0));
-                let cc = named || self.walk(x, fs, c, d + 1, p0);
+                let cc = named || self.walk(x, fs, c, d.saturating_add(1), p0);
                 let drop = (cc || ec) && same(c, els, &self.leaves, &mut self.ufs, at);
                 if drop {
                     lift(c, els, &self.leaves, &mut self.ufs, at);
                 }
-                self.n -= if drop { cells(c) } else { 0 };
+                self.n = self.n.saturating_sub(if drop { cells(c) } else { 0 });
                 changed |= cc || drop;
                 !drop
             });
@@ -1165,14 +1209,30 @@ impl Compiled {
                 let val = |q: &usize| fs.get(*q).copied().flatten();
                 let named = |k: &Key| vs.iter().any(|q| val(q) == Some(&k.0));
                 (vs.iter().enumerate()).any(|(j, q)| {
-                    let c = val(q).and_then(|v| m.get(v as &dyn Kv)).unwrap_or(els);
-                    self.split(x, fs, c, d + 1, pv * r + j + 1, pe * r + j + 1)
+                    let c = val(q).and_then(|v| m.get::<dyn Kv>(v)).unwrap_or(els);
+                    self.split(
+                        x,
+                        fs,
+                        c,
+                        d.saturating_add(1),
+                        pv.saturating_mul(r).saturating_add(j).saturating_add(1),
+                        pe.saturating_mul(r).saturating_add(j).saturating_add(1),
+                    )
                 }) || (m
                     .iter()
                     .filter(|(k, _)| !named(k))
                     .map(|(_, c)| c)
                     .chain([els]))
-                .any(|c| self.split(x, fs, c, d + 1, pv * r, pe * r))
+                .any(|c| {
+                    self.split(
+                        x,
+                        fs,
+                        c,
+                        d.saturating_add(1),
+                        pv.saturating_mul(r),
+                        pe.saturating_mul(r),
+                    )
+                })
             }
         }
     }
@@ -1197,8 +1257,8 @@ impl Compiled {
                         .ord
                         .get(d)
                         .and_then(|&x| bound.get(x).copied().flatten());
-                    node = v.and_then(|v| b.0.get(v as &dyn Kv)).unwrap_or(&b.1);
-                    d += 1;
+                    node = v.and_then(|v| b.0.get::<dyn Kv>(v)).unwrap_or(&b.1);
+                    d = d.saturating_add(1);
                 }
             }
         };

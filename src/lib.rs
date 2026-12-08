@@ -14,6 +14,16 @@ fn intern<T: PartialEq>(v: &mut Vec<T>, x: T) -> usize {
         v.len().saturating_sub(1)
     })
 }
+/// A `u32` id as an index: lossless where `usize` has 32+ bits, else out of range.
+#[inline]
+fn ix(i: u32) -> usize {
+    usize::try_from(i).unwrap_or(usize::MAX)
+}
+/// A length as `u64`: lossless where `usize` has at most 64 bits, else saturated.
+#[inline]
+fn wide(n: usize) -> u64 {
+    u64::try_from(n).unwrap_or(u64::MAX)
+}
 
 /// Field path into an event record, e.g. `path("resource.owner")`.
 pub type Path = Vec<Value>;
@@ -109,7 +119,7 @@ impl Test<Code> {
             Self::True => true,
             Self::False => false,
             Self::Atom(c) => {
-                let f = bits >> c.off & ((1 << c.w) - 1);
+                let f = bits >> c.off & (1u64 << c.w).wrapping_sub(1);
                 if c.ne {
                     f != u64::from(c.v) && f != 0
                 } else {
@@ -134,7 +144,7 @@ impl Test<Code> {
     fn mask(&self) -> u64 {
         match self {
             Self::True | Self::False => 0,
-            Self::Atom(c) => ((1 << c.w) - 1) << c.off,
+            Self::Atom(c) => (1u64 << c.w).wrapping_sub(1) << c.off,
             Self::And(ts) | Self::Or(ts) => ts.iter().fold(0, |m, t| m | t.mask()),
         }
     }
@@ -282,26 +292,29 @@ pub enum Error {
 }
 
 fn deep_t(t: &Test, d: usize) -> bool {
-    d == 0 || matches!(t, Test::And(v) | Test::Or(v) if v.iter().any(|t| deep_t(t, d - 1)))
+    d == 0
+        || matches!(t, Test::And(v) | Test::Or(v) if v.iter().any(|t| deep_t(t, d.saturating_sub(1))))
 }
 fn deep_r(r: &Re, d: usize) -> bool {
     d == 0
         || match r {
-            Re::Test(t) => deep_t(t, d - 1),
-            Re::Union(v) | Re::Inter(v) => v.iter().any(|r| deep_r(r, d - 1)),
+            Re::Test(t) => deep_t(t, d.saturating_sub(1)),
+            Re::Union(v) | Re::Inter(v) => v.iter().any(|r| deep_r(r, d.saturating_sub(1))),
             // A concatenation is a chain: its parts nest `len` deep.
-            Re::Concat(v) => v.len() >= d || v.iter().any(|r| deep_r(r, d - v.len())),
-            Re::Star(r) | Re::Not(r) => deep_r(r, d - 1),
+            Re::Concat(v) => v.len() >= d || v.iter().any(|r| deep_r(r, d.saturating_sub(v.len()))),
+            Re::Star(r) | Re::Not(r) => deep_r(r, d.saturating_sub(1)),
             Re::Empty | Re::All | Re::Eps => false,
         }
 }
 fn deep(t: &Tail, d: usize) -> bool {
     d == 0
         || match t {
-            Tail::Re(r) => deep_r(r, d - 1),
-            Tail::Count { test, reset, .. } => deep_t(test, d - 1) || deep_t(reset, d - 1),
-            Tail::And(v) | Tail::Or(v) => v.iter().any(|t| deep(t, d - 1)),
-            Tail::Not(t) => deep(t, d - 1),
+            Tail::Re(r) => deep_r(r, d.saturating_sub(1)),
+            Tail::Count { test, reset, .. } => {
+                deep_t(test, d.saturating_sub(1)) || deep_t(reset, d.saturating_sub(1))
+            }
+            Tail::And(v) | Tail::Or(v) => v.iter().any(|t| deep(t, d.saturating_sub(1))),
+            Tail::Not(t) => deep(t, d.saturating_sub(1)),
         }
 }
 
@@ -450,7 +463,7 @@ impl Policy {
                 .get(p)
                 .copied()
                 .flatten()
-                .and_then(|v| at.get(v as &dyn rule::Kv))
+                .and_then(|v| at.get::<dyn rule::Kv>(v))
             {
                 woke.extend(rs);
             }

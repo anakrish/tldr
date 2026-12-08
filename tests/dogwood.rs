@@ -3,7 +3,7 @@
 //! Source: junco `fuzz/benches/dogwood/examples/<name>/{policy.dw,trace.log,expected.out}`
 //! (Dogwood commit 4ec5e2c, Apache-2.0). Dogwood denies any action no `permit` covers, and
 //! records denied requests too; `within` windows are inclusive.
-#![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic, clippy::std_instead_of_core, clippy::std_instead_of_alloc)]
+#![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic, clippy::std_instead_of_core, clippy::std_instead_of_alloc, clippy::arithmetic_side_effects, clippy::as_conversions, clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 use std::collections::BTreeMap;
 use tldr::*;
 

@@ -63,10 +63,19 @@ Reviewer found nothing in: the wake index, union-find advance/split/same/lift, c
 window, three-valued evaluation, number equality across representations, signature width and
 lazy tables, and the `keys`, `states` and `count` caps.
 
-## Phase 3: robustness (planned)
+## Phase 3: robustness
 
-- Arithmetic and cast lints (65 + 38 sites).
-- Kani harnesses for the automaton step, union-find, ring and key order.
-- Each cap enforced on every path, and stack measured at maximum depth.
-- Adversarial rules.
-- Mutation testing.
+| Check | Result |
+|---|---|
+| Arithmetic and cast lints (`arithmetic_side_effects`, `as_conversions`, `cast_possible_truncation`, `cast_sign_loss`, `cast_possible_wrap`) | 108 sites fixed, lints now `deny` in Cargo.toml with no `#[allow]` in `src/`. The real findings are L1–L4. Cost: under 1% instructions on sampled workloads; identical verdicts on 24 workloads. |
+| Adversarial rules and inputs (`tests/adversarial.rs`) | Exponential automata, 100k-deep and 100k-wide rules, key floods, 1 MiB values, 10k-field records, u64-edge windows: all refused or fast. Found F5. |
+| Stack at maximum depth (`tests/stack.rs`) | Six shapes at their deepest loadable form, 300 commits each, fit `depth` × 512 bytes. Measured need is under 384 KiB at ~1020 levels, about 30% margin over the documented budget. |
+| Kani harnesses | In progress |
+| Mutation testing | In progress |
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| L1 | Low (huge caps) | `(cap as u64) << 12` dropped high bits: with `caps.states` ≥ 2^52 every regex rule was refused as `TooBig`. | Fixed: saturating |
+| L2 | Medium (huge caps) | `reps.len() as u32` would truncate past 2^32 signature classes (only reachable with `caps.states` > 2^32), aliasing classes and so giving wrong verdicts. | Fixed: refused as `TooBig` |
+| L3 | Low (defensive) | `self.n -= cells(c)` and `2 * n + 64` could wrap if cell accounting drifted, disabling union-find rebuilds. | Fixed: saturating |
+| L4 | Low (defensive) | The signature-offset accumulator could wrap in release and pass the `off > 64` check; this was masked by the atom-count check. | Fixed: saturating |

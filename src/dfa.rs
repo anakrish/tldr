@@ -1,5 +1,5 @@
 //! DFA built when a rule loads: Brzozowski derivatives over classes (which of the part's tests hold).
-use crate::{Atom, Code, Error, Re, Test};
+use crate::{Atom, Code, Error, Re, Test, ix, wide};
 use alloc::{boxed::Box, collections::BTreeMap, vec, vec::Vec};
 
 const EMPTY: u32 = 0;
@@ -49,11 +49,11 @@ impl Dfa {
         d
     }
     fn node(&self, i: u32) -> N {
-        self.nodes.get(i as usize).map_or(N::Empty, |n| n.0.clone())
+        self.nodes.get(ix(i)).map_or(N::Empty, |n| n.0.clone())
     }
     /// Whether the history read so far is in the language.
     fn nullable(&self, i: u32) -> bool {
-        self.nodes.get(i as usize).is_some_and(|n| n.1)
+        self.nodes.get(ix(i)).is_some_and(|n| n.1)
     }
     fn mk(&mut self, n: N) -> u32 {
         self.work = self.work.saturating_add(1);
@@ -266,17 +266,23 @@ impl Table {
         while s < t.accept.len() {
             for c in 0..t.idle.len() {
                 let work = t.lazy.as_ref().map_or(0, |z| z.d.work);
-                if t.fill(s as u32, c).is_err() || t.accept.len() > EAGER || work > EAGER_WORK {
+                if t.fill(u32::try_from(s).unwrap_or(u32::MAX), c).is_err()
+                    || t.accept.len() > EAGER
+                    || work > EAGER_WORK
+                {
                     return Self::start(r, f, cap);
                 }
             }
-            s += 1;
+            s = s.saturating_add(1);
         }
         t.lazy = None;
         let w = t.idle.len();
         let next = &t.next;
         for (c, i) in t.idle.iter_mut().enumerate() {
-            *i = (0..t.accept.len()).all(|s| next.get(s * w + c).is_some_and(|&n| n as usize == s));
+            *i = (0..t.accept.len()).all(|s| {
+                next.get(s.saturating_mul(w).saturating_add(c))
+                    .is_some_and(|&n| ix(n) == s)
+            });
         }
         Ok(t)
     }
@@ -292,7 +298,11 @@ impl Table {
         let mask = d.tests.iter().fold(0, |m, t| m | t.mask());
         // Enumerating classes evaluates every test on every signature value: bound that work too.
         let sigs = 1u64.checked_shl(mask.count_ones());
-        if sigs.is_none_or(|n| n > cap as u64 || n.saturating_mul(d.tests.len() as u64) > (cap as u64) << 12) {
+        // Class ids are `u32`: past that many signatures, classes would alias.
+        let (c64, tn) = (wide(cap), wide(d.tests.len()));
+        if sigs.is_none_or(|n| {
+            n > c64 || n > u64::from(u32::MAX) || n.saturating_mul(tn) > c64.saturating_mul(1 << 12)
+        }) {
             return Err(Error::TooBig);
         }
         let (mut map, mut ids, mut reps) = (BTreeMap::new(), BTreeMap::new(), Vec::new());
@@ -301,7 +311,7 @@ impl Table {
             let tv: Vec<bool> = d.tests.iter().map(|t| t.eval(sig)).collect();
             let c = *ids.entry(tv).or_insert_with(|| {
                 reps.push(sig);
-                reps.len() as u32 - 1
+                u32::try_from(reps.len().saturating_sub(1)).unwrap_or(u32::MAX)
             });
             map.insert(sig, c);
             sig = sig.wrapping_sub(mask) & mask;
@@ -313,8 +323,8 @@ impl Table {
         let zero = ids
             .iter()
             .find(|(tv, _)| !tv.contains(&true))
-            .map(|(_, &c)| c as usize);
-        let k = 64 - mask.leading_zeros();
+            .map(|(_, &c)| ix(c));
+        let k = 64u32.saturating_sub(mask.leading_zeros());
         let lut = if k <= 12 {
             (0..1u64 << k)
                 .map(|b| map.get(&(b & mask)).copied().unwrap_or(0))
@@ -350,11 +360,11 @@ impl Table {
     /// Explore the transition from `s` by class `c`; `Err` past the cap.
     pub fn fill(&mut self, s: u32, c: usize) -> Result<(), ()> {
         let w = self.idle.len();
-        let i = s as usize * w + c;
+        let i = ix(s).saturating_mul(w).saturating_add(c);
         let (Some(z), Some(&UNSET)) = (self.lazy.as_mut(), self.next.get(i)) else {
             return Ok(());
         };
-        let (Some(&n), Some(&sig)) = (z.states.get(s as usize), z.reps.get(c)) else {
+        let (Some(&n), Some(&sig)) = (z.states.get(ix(s)), z.reps.get(c)) else {
             return Err(());
         };
         // A transition may take work linear in the rule's size, and at least `STEP_WORK`.
@@ -368,7 +378,7 @@ impl Table {
             Some(&id) => id,
             None => {
                 let id = u32::try_from(z.states.len()).map_err(|_| ())?;
-                if (z.states.len() + 1).saturating_mul(w) > z.cap {
+                if z.states.len().saturating_add(1).saturating_mul(w) > z.cap {
                     return Err(());
                 }
                 z.states.push(m);
@@ -387,10 +397,10 @@ impl Table {
     pub fn class(&self, bits: u64) -> usize {
         match self
             .lut
-            .get((bits & (self.lut.len() as u64).wrapping_sub(1)) as usize)
+            .get(usize::try_from(bits & wide(self.lut.len()).wrapping_sub(1)).unwrap_or(usize::MAX))
         {
-            Some(&c) => c as usize,
-            None => self.map.get(&(bits & self.mask)).map_or(0, |&c| c as usize),
+            Some(&c) => ix(c),
+            None => self.map.get(&(bits & self.mask)).map_or(0, |&c| ix(c)),
         }
     }
     /// Whether every event with the atoms `w` names false leaves every state unchanged.
@@ -399,12 +409,12 @@ impl Table {
     }
     pub fn step(&self, s: u32, c: usize) -> u32 {
         self.next
-            .get((s as usize) * self.idle.len() + c)
+            .get(ix(s).saturating_mul(self.idle.len()).saturating_add(c))
             .copied()
             .unwrap_or(s)
     }
     pub fn accepts(&self, s: u32) -> bool {
-        self.accept.get(s as usize).copied().unwrap_or(false)
+        self.accept.get(ix(s)).copied().unwrap_or(false)
     }
     /// Whether class `c` leaves every state unchanged.
     pub fn idle(&self, c: usize) -> bool {

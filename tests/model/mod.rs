@@ -2,6 +2,11 @@
 //! `tests/reference.rs` (seeded sweeps) and `fuzz/` (coverage-guided).
 #![allow(
     dead_code,
+    clippy::arithmetic_side_effects,
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_wrap,
     clippy::unwrap_used,
     clippy::indexing_slicing,
     clippy::panic,
