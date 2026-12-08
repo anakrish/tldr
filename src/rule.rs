@@ -24,12 +24,14 @@ struct A {
     cmp: Cmp,
     rhs: Rhs,
 }
+#[derive(Clone)]
 enum Tc {
     Leaf(usize),
     /// Conjunction (`true`) or disjunction.
     Set(bool, Vec<Tc>),
     Not(Box<Tc>),
 }
+#[derive(Clone)]
 enum Leaf {
     Re(Table),
     Count {
@@ -135,22 +137,26 @@ fn each(n: &mut Node, f: &mut impl FnMut(&mut [St])) {
 /// Identical states and rings (witnesses aside) and shape, once this event's bulk advance
 /// (class of atom bits `at.0`, event `at.1`) is applied to the cells it did not visit.
 #[inline(never)]
-fn same(a: &Node, b: &Node, ls: &[Leaf], ufs: &mut [Uf], at: (u64, u64)) -> bool {
+/// Whether `a` and `b` summarize the same history from now on: equal states, and equal ring
+/// entries still counting at time `now` (expired ones can never matter again).
+fn same(a: &Node, b: &Node, ls: &[Leaf], ufs: &mut [Uf], at: (u64, u64), now: u64) -> bool {
     match (a, b) {
         (Node::Cell(x), Node::Cell(y)) => {
             (x.iter().zip(y).zip(ls.iter().zip(ufs.iter_mut()))).all(|(p, (l, u))| match (p, l) {
                 ((St::Node(m), St::Node(n)), Leaf::Re(t)) => {
                     u.now(t, *m, at).0 == u.now(t, *n, at).0
                 }
-                ((St::Ring(p), St::Ring(q)), _) => p.1 == q.1,
+                ((St::Ring(p), St::Ring(q)), Leaf::Count { within, .. }) => {
+                    counting(p, *within, now).eq(counting(q, *within, now))
+                }
                 _ => false,
             })
         }
         (Node::Br(a), Node::Br(b)) => {
             let ((m, e), (k, f)) = (&**a, &**b);
             m.len() == k.len()
-                && same(e, f, ls, ufs, at)
-                && (m.iter().zip(k)).all(|((a, x), (b, y))| a == b && same(x, y, ls, ufs, at))
+                && same(e, f, ls, ufs, at, now)
+                && (m.iter().zip(k)).all(|((a, x), (b, y))| a == b && same(x, y, ls, ufs, at, now))
         }
         _ => false,
     }
@@ -161,7 +167,7 @@ type Ws = (u32, Option<u64>);
 
 /// Union-find over one regular leaf's cells: cells with the same state and witness share a root,
 /// so an event that distinguishes none of them advances them all with one step per root.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Uf {
     parent: Vec<u32>,
     state: Vec<Ws>,
@@ -273,7 +279,8 @@ impl Uf {
 /// One transition; a state change makes this event the witness.
 /// Let `b` stand for `a` too (they are [`same`]): raise `b`'s witnesses to `a`'s where later.
 /// Each held its state since its own witness, so both have held it since the later one.
-fn lift(a: &Node, b: &mut Node, ls: &[Leaf], ufs: &mut [Uf], at: (u64, u64)) {
+/// Merge `a` into `b`, which [`same`] found equal at `now`.
+fn lift(a: &Node, b: &mut Node, ls: &[Leaf], ufs: &mut [Uf], at: (u64, u64), now: u64) {
     match (a, b) {
         (Node::Cell(x), Node::Cell(y)) => {
             for ((p, q), (l, u)) in x.iter().zip(y).zip(ls.iter().zip(ufs.iter_mut())) {
@@ -284,16 +291,22 @@ fn lift(a: &Node, b: &mut Node, ls: &[Leaf], ufs: &mut [Uf], at: (u64, u64)) {
                             *n = u.detach((s, v));
                         }
                     }
-                    (St::Ring(v), St::Ring(w), _) => w.0 = w.0.max(v.0),
+                    (St::Ring(v), St::Ring(w), Leaf::Count { within, .. }) => {
+                        w.0 = w.0.max(v.0);
+                        // Their expired entries differ: neither explains an expiry any more.
+                        if v.1 != w.1 {
+                            w.1.retain(|&(ts, _)| within.is_none_or(|d| now.saturating_sub(ts) <= d));
+                        }
+                    }
                     _ => {}
                 }
             }
         }
         (Node::Br(a), Node::Br(b)) => {
             let ((m, e), (k, f)) = (&**a, &mut **b);
-            lift(e, f, ls, ufs, at);
+            lift(e, f, ls, ufs, at, now);
             for ((_, x), (_, y)) in m.iter().zip(k.iter_mut()) {
-                lift(x, y, ls, ufs, at);
+                lift(x, y, ls, ufs, at, now);
             }
         }
         _ => {}
@@ -510,7 +523,7 @@ fn class(l: &Leaf, b: u64) -> usize {
 /// level, which of the event's values for that level's variable a binding equals (digit `j + 1`
 /// for `vals[d][j]`), or none (digit 0); projections are numbered in mixed radix, level 0 most
 /// significant.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Ev {
     /// Whether some atom compares the event across types.
     clash: bool,
@@ -542,6 +555,7 @@ impl Ev {
 }
 
 /// A rule's head: it binds the variables from the candidate event; `sum` is its tail's summary.
+#[derive(Clone)]
 pub struct Head {
     pub mode: Mode,
     atoms: Vec<A>,
@@ -613,6 +627,7 @@ impl Head {
     }
 }
 
+#[derive(Clone)]
 pub struct Compiled {
     atoms: Vec<A>,
     /// Per level, the mask of its variable atoms.
@@ -637,8 +652,12 @@ pub struct Compiled {
     ufs: Vec<Uf>,
     root: Node,
     n: usize,
-    /// Cells right after the last [`Self::compact`]: compacting again before growth is futile.
+    /// Cells right after the last [`Self::compact`], and when one of the ring entries it kept
+    /// stops counting: compacting again before either changes is futile.
     packed: usize,
+    due: u64,
+    /// Whether the union-finds hold no stale roots: rebuilt since the last commit.
+    fresh: bool,
 }
 
 impl Compiled {
@@ -835,6 +854,8 @@ impl Compiled {
             root,
             n: 1,
             packed: 0,
+            due: u64::MAX,
+            fresh: false,
         })
     }
 
@@ -955,22 +976,26 @@ impl Compiled {
     }
 
     /// Prepare the event for [`Self::commit`]; why committing it would not be exact, if so.
-    pub fn fits(&mut self, fs: &[Option<&Value>], cap: usize) -> Result<(), Why> {
+    pub fn fits(&mut self, fs: &[Option<&Value>], cap: usize, now: u64) -> Result<(), Why> {
         let mut x = self.ev.take().unwrap_or_default();
         self.prep(&mut x, fs);
         // Explore the transitions this event takes from every held state of a partial table.
         let mut full = false;
         let n = if self.lazy { self.leaves.len() } else { 0 };
-        for (l, u) in self.leaves.iter_mut().zip(&self.ufs).take(n) {
-            if let Leaf::Re(t) = l
+        for i in 0..n {
+            let mut retried = false;
+            while let (Some(Leaf::Re(t)), Some(u)) = (self.leaves.get_mut(i), self.ufs.get(i))
                 && t.lazy()
             {
-                for &b in &x.bits {
+                let ok = x.bits.iter().all(|&b| {
                     let c = t.class(b);
-                    for &(s, _) in u.roots.keys() {
-                        full |= t.fill(s, c).is_err();
-                    }
+                    u.roots.keys().all(|&(s, _)| t.fill(s, c).is_ok())
+                });
+                if ok || retried || !self.forget(i) {
+                    full |= !ok;
+                    break;
                 }
+                retried = true;
             }
         }
         let r = if x.clash {
@@ -982,8 +1007,8 @@ impl Compiled {
             let fit = |n: usize| !x.live(0, 0) || n.saturating_mul(fan) <= cap;
             // Bulk advances can make branches the event did not name equal to their else branch;
             // reclaim those before refusing.
-            if !fit(self.n) && self.n > self.packed {
-                self.compact();
+            if !fit(self.n) && (self.n > self.packed || now >= self.due) {
+                self.compact(now);
             }
             if fit(self.n) { Ok(()) } else { Err(Why::KeyCap) }
         };
@@ -995,6 +1020,7 @@ impl Compiled {
     pub fn commit(&mut self, e: &Event, fs: &[Option<&Value>]) {
         let mut x = self.ev.take().unwrap_or_default();
         x.at = (e.ts, e.seq);
+        self.fresh = false;
         let live = x.live(0, 0);
         let mut root = core::mem::replace(&mut self.root, Node::Cell(Box::default()));
         for u in &mut self.ufs {
@@ -1032,27 +1058,54 @@ impl Compiled {
             }
         });
         self.ufs = fresh;
+        self.fresh = true;
+    }
+
+    /// Drop the states of leaf `i`'s table that no cell holds, after dropping stale roots (at most
+    /// once between commits); whether either changed anything. Between commits.
+    fn forget(&mut self, i: usize) -> bool {
+        let rebuilt = !self.fresh;
+        if rebuilt {
+            self.rebuild();
+        }
+        let (Some(Leaf::Re(t)), Some(u)) = (self.leaves.get_mut(i), self.ufs.get_mut(i)) else {
+            return rebuilt;
+        };
+        let mut held: Vec<u32> = core::iter::once(0).chain(u.roots.keys().map(|k| k.0)).collect();
+        held.dedup();
+        let Some(map) = t.retain(&held) else {
+            return rebuilt;
+        };
+        let to = |s: u32| map.get(&s).copied().unwrap_or(s);
+        for s in &mut u.state {
+            s.0 = to(s.0);
+        }
+        u.roots = core::mem::take(&mut u.roots)
+            .into_iter()
+            .map(|((s, w), r)| ((to(s), w), r))
+            .collect();
+        true
     }
 
     /// Drop every branch identical to its else branch (between commits). O(cells).
-    fn compact(&mut self) {
-        fn prune(n: &mut Node, ls: &[Leaf], ufs: &mut [Uf]) {
+    fn compact(&mut self, now: u64) {
+        fn prune(n: &mut Node, ls: &[Leaf], ufs: &mut [Uf], now: u64) {
             if let Node::Br(b) = n {
                 let (m, e) = &mut **b;
-                prune(e, ls, ufs);
+                prune(e, ls, ufs, now);
                 m.retain(|_, c| {
-                    prune(c, ls, ufs);
+                    prune(c, ls, ufs, now);
                     // Fresh union-finds have no pending advance (`mark` 0): `at` is unused.
-                    let drop = same(c, e, ls, ufs, (0, 0));
+                    let drop = same(c, e, ls, ufs, (0, 0), now);
                     if drop {
-                        lift(c, e, ls, ufs, (0, 0));
+                        lift(c, e, ls, ufs, (0, 0), now);
                     }
                     !drop
                 });
             }
         }
         self.rebuild();
-        prune(&mut self.root, &self.leaves, &mut self.ufs);
+        prune(&mut self.root, &self.leaves, &mut self.ufs, now);
         // `lift` may detach witness-raised nodes: settle them now, not after the next advance.
         for u in &mut self.ufs {
             for r in core::mem::take(&mut u.pending) {
@@ -1062,6 +1115,17 @@ impl Compiled {
         }
         self.n = cells(&self.root);
         self.packed = self.n;
+        let (ls, mut due) = (&self.leaves, u64::MAX);
+        each(&mut self.root, &mut |st| {
+            for (s, l) in st.iter().zip(ls) {
+                if let (St::Ring(g), Leaf::Count { within: Some(w), .. }) = (s, l)
+                    && let Some(&(ts, _)) = counting(g, Some(*w), now).next()
+                {
+                    due = due.min(ts.saturating_add(*w).saturating_add(1));
+                }
+            }
+        });
+        self.due = due;
     }
 
     /// Visit the cells this event can distinguish: step them (`gc` false), or afterwards drop
@@ -1129,8 +1193,8 @@ impl Compiled {
                         p0.saturating_add(j).saturating_add(1),
                     );
                     changed |= cc;
-                    if !rest && cc && same(c, els, &self.leaves, &mut self.ufs, at) {
-                        lift(c, els, &self.leaves, &mut self.ufs, at);
+                    if !rest && cc && same(c, els, &self.leaves, &mut self.ufs, at, x.at.0) {
+                        lift(c, els, &self.leaves, &mut self.ufs, at, x.at.0);
                         self.n = self.n.saturating_sub(cells(c));
                         o.remove();
                     }
@@ -1169,9 +1233,9 @@ impl Compiled {
             m.retain(|k, c| {
                 let named = vs.iter().any(|q| val(q) == Some(&k.0));
                 let cc = named || self.walk(x, fs, c, d.saturating_add(1), p0);
-                let drop = (cc || ec) && same(c, els, &self.leaves, &mut self.ufs, at);
+                let drop = (cc || ec) && same(c, els, &self.leaves, &mut self.ufs, at, x.at.0);
                 if drop {
-                    lift(c, els, &self.leaves, &mut self.ufs, at);
+                    lift(c, els, &self.leaves, &mut self.ufs, at, x.at.0);
                 }
                 self.n = self.n.saturating_sub(if drop { cells(c) } else { 0 });
                 changed |= cc || drop;

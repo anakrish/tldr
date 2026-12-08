@@ -21,6 +21,7 @@ enum N {
 
 /// Interned expressions are the states; union and intersection are kept sorted and deduplicated,
 /// which bounds the number of distinct derivatives.
+#[derive(Clone)]
 struct Dfa {
     nodes: Vec<(N, bool)>,
     ids: BTreeMap<N, u32>,
@@ -30,7 +31,9 @@ struct Dfa {
     work: usize,
     limit: usize,
     /// Derivatives by the current signature: shared subterms are derived once.
-    memo: BTreeMap<u32, u32>,
+    /// By term: the derivation it was memoized in, and its derivative.
+    memo: Vec<(u32, u32)>,
+    pass: u32,
 }
 
 impl Dfa {
@@ -41,7 +44,8 @@ impl Dfa {
             tests: Vec::new(),
             work: 0,
             limit: usize::MAX,
-            memo: BTreeMap::new(),
+            memo: Vec::new(),
+            pass: 0,
         };
         for n in [N::Empty, N::Eps, N::All] {
             d.mk(n);
@@ -72,6 +76,27 @@ impl Dfa {
         self.nodes.push((n.clone(), null));
         self.ids.insert(n, i);
         i
+    }
+    /// Intern term `i` of `self` into `to`; `m` maps terms already copied.
+    fn copy(&self, to: &mut Self, i: u32, m: &mut BTreeMap<u32, u32>) -> u32 {
+        if let Some(&j) = m.get(&i) {
+            return j;
+        }
+        let n = match self.node(i) {
+            N::Cat(a, b) => N::Cat(self.copy(to, a, m), self.copy(to, b, m)),
+            N::Star(a) => N::Star(self.copy(to, a, m)),
+            N::Not(a) => N::Not(self.copy(to, a, m)),
+            N::Set(or, v) => {
+                let mut v: Vec<u32> = v.iter().map(|&x| self.copy(to, x, m)).collect();
+                v.sort_unstable();
+                v.dedup();
+                N::Set(or, v)
+            }
+            n => n,
+        };
+        let j = to.mk(n);
+        m.insert(i, j);
+        j
     }
     fn cat(&mut self, a: u32, b: u32) -> u32 {
         if a == EMPTY || b == EMPTY {
@@ -137,11 +162,17 @@ impl Dfa {
     }
     /// The derivative of `i` by an event with signature `s`.
     fn derive(&mut self, i: u32, s: u64) -> u32 {
-        self.memo.clear();
+        self.pass = self.pass.wrapping_add(1);
+        if self.pass == 0 {
+            self.memo.clear();
+            self.pass = 1;
+        }
         self.deriv(i, s)
     }
     fn deriv(&mut self, i: u32, s: u64) -> u32 {
-        if let Some(&d) = self.memo.get(&i) {
+        if let Some(&(g, d)) = self.memo.get(ix(i))
+            && g == self.pass
+        {
             return d;
         }
         self.work = self.work.saturating_add(1);
@@ -149,7 +180,12 @@ impl Dfa {
             return EMPTY;
         }
         let d = self.deriv1(i, s);
-        self.memo.insert(i, d);
+        if self.memo.len() <= ix(i) {
+            self.memo.resize(self.nodes.len().max(ix(i).saturating_add(1)), (0, 0));
+        }
+        if let Some(m) = self.memo.get_mut(ix(i)) {
+            *m = (self.pass, d);
+        }
         d
     }
     fn deriv1(&mut self, i: u32, s: u64) -> u32 {
@@ -230,6 +266,7 @@ const EAGER_WORK: usize = 1 << 22;
 
 /// A regular part as a transition table over classes. State 0 is the start. Explored whole when
 /// small; else grown, up to `cap` cells, as the history reaches states ([`Self::fill`]).
+#[derive(Clone)]
 pub struct Table {
     tests: Vec<Test<Code>>,
     next: Vec<u32>,
@@ -247,6 +284,7 @@ pub struct Table {
     lazy: Option<Box<Lazy>>,
 }
 
+#[derive(Clone)]
 struct Lazy {
     d: Dfa,
     states: Vec<u32>,
@@ -270,7 +308,8 @@ impl Table {
                     || t.accept.len() > EAGER
                     || work > EAGER_WORK
                 {
-                    return Self::start(r, f, cap);
+                    // Keep what was explored: a partial table is a valid lazy one.
+                    return Ok(t);
                 }
             }
             s = s.saturating_add(1);
@@ -356,6 +395,36 @@ impl Table {
     /// Whether some transition is unexplored.
     pub fn lazy(&self) -> bool {
         self.lazy.is_some()
+    }
+    /// Forget every state but `keep` (sorted, deduplicated, starting with the start state 0) and
+    /// the terms only they used, so a history that passed through many states does not exhaust
+    /// the cap. Each kept state's new id, or `None` if not partial or it would not halve.
+    pub fn retain(&mut self, keep: &[u32]) -> Option<BTreeMap<u32, u32>> {
+        let w = self.idle.len();
+        let z = self.lazy.as_mut()?;
+        if keep.first() != Some(&0) || keep.len().saturating_mul(2) > z.states.len() {
+            return None;
+        }
+        let map: BTreeMap<u32, u32> = keep.iter().zip(0..).map(|(&s, j)| (s, j)).collect();
+        let mut d = Dfa::new();
+        d.tests = core::mem::take(&mut z.d.tests);
+        let (mut terms, mut states, mut accept, mut next) =
+            (BTreeMap::new(), Vec::new(), Vec::new(), Vec::new());
+        for &s in keep {
+            let t = z.states.get(ix(s)).copied().unwrap_or(EMPTY);
+            states.push(z.d.copy(&mut d, t, &mut terms));
+            accept.push(self.accept.get(ix(s)).copied().unwrap_or(false));
+            let row = ix(s).saturating_mul(w);
+            next.extend((row..row.saturating_add(w)).map(|i| {
+                self.next.get(i).and_then(|n| map.get(n)).copied().unwrap_or(UNSET)
+            }));
+        }
+        z.ids = states.iter().zip(0..).map(|(&m, j)| (m, j)).collect();
+        z.d = d;
+        z.states = states;
+        self.accept = accept;
+        self.next = next;
+        Some(map)
     }
     /// Explore the transition from `s` by class `c`; `Err` past the cap.
     pub fn fill(&mut self, s: u32, c: usize) -> Result<(), ()> {

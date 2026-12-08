@@ -45,7 +45,7 @@ fn exponential_automata_are_bounded() {
             continue;
         }
         // Lazily built: drive it through many states; each step is bounded, and past the cap
-        // commits are refused (never a wrong verdict, never unbounded growth).
+        // states no cell holds are forgotten (never a wrong verdict, never unbounded growth).
         let (mut refused, mut seq) = (0, 0);
         fast("stream", Duration::from_secs(5), || {
             for i in 0..20_000u64 {
@@ -62,7 +62,9 @@ fn exponential_automata_are_bounded() {
                 }
             }
         });
-        assert!(k <= 12 || refused > 0, "k={k}: 2^{k} states cannot fit a 4096-state cap");
+        // One key holds one state at a time: states the history has left are reclaimed, so the
+        // cap never fills, though 2^k states could never fit it at once.
+        assert_eq!(refused, 0, "k={k}");
     }
 }
 

@@ -320,7 +320,7 @@ fn deep(t: &Tail, d: usize) -> bool {
         }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Policy {
     caps: Caps,
     /// Tail summaries, shared by rules with the same tail and variables.
@@ -474,7 +474,7 @@ impl Policy {
         woke.dedup();
         for &k in &woke {
             if let Some((.., r)) = self.sums.get_mut(k)
-                && let Err(w) = r.fits(fs, self.caps.keys)
+                && let Err(w) = r.fits(fs, self.caps.keys, e.ts)
             {
                 // Reported as rules are numbered in verdicts: the first added rule on this summary.
                 let d = self.rules.iter().position(|(_, h)| h.sum == k);

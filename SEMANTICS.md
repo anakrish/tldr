@@ -12,7 +12,9 @@ tagged with the test that checks it, or **untested**.
   `seq > last.seq`, otherwise `OutOfOrder`. `decide` requires only `ts >= last.ts`; it never
   records anything. Equal timestamps are allowed. *(regressions: `events_must_arrive_in_order`)*
 - Rules must all be added before the first commit (`Late`): a summary cannot be rebuilt from a
-  history it never saw.
+  history it never saw. A harness that keeps its own log gets late rules, late events and what-if
+  answers by replaying it into a fresh policy, or into a `clone` taken as a checkpoint: verdicts
+  are a pure function of the rules and the events. *(replay)*
 
 ## Field values
 
@@ -92,7 +94,8 @@ true.
 - `expired = (seq, at)`: the denial exists because event `seq` stopped counting after time `at`
   (its `ts` plus the window). *(probe P5)* It is an explanation, not part of the verdict: when
   given it is exact, but it may be `None` even so, e.g. when the verdict would flip only if two
-  events still counted, or the event had already expired at a later commit, which forgets it.
+  events still counted, or the event had already expired at a later commit, which forgets it, or
+  the key's cell was reclaimed into one whose expired events differ.
 - Rule indices are the order in which rules were added. Adding a rule equal to an earlier one is
   accepted, and it shares the earlier one's summary.
 
@@ -116,9 +119,15 @@ history would give, or the engine says it cannot certify one.
 
 - `commit` refuses the event, and records nothing, when some rule's summary would become
   inexact: `Full(rule, why)`.
-- `why = KeyCap`: more than `keys` cells.
-- `why = States`: a lazily built automaton reached `states`, or one transition would cost more
-  than its work budget to build.
+- `why = KeyCap`: more than `keys` cells. Cells that summarize the same future as their else
+  branch are reclaimed first, including keys whose window entries have all expired.
+  *(regressions: `expired_windows_free_their_keys`)*
+- `why = States`: the states cells hold at once exceed half a lazily built automaton's `states`
+  (states the history has left are forgotten first, but only when that frees at least half the
+  table, so forgetting stays amortized), or one transition would cost more than its work budget to
+  build. Near that point commits slow down, re-deriving forgotten transitions (about 60 µs against
+  2.6 µs per event in one probe) but stay bounded. *(adversarial: `exponential_automata_are_bounded`;
+  regressions: `held_states_alone_count_against_the_state_cap`)*
 - `why = Type`: the event's field is undecided for a rule's order comparison, so no exact
   summary exists. *(probe P8)*
 - A refused event is not part of the history. `check` reports it as `Uncertified`.

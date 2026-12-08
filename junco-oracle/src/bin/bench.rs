@@ -1095,6 +1095,7 @@ commit is the more expensive call, about 2× junco's on workloads with many dist
 the cheaper one, especially at p99. Commit-heavy workloads (for example `agentdojo`: ~100k commits to \
 1.7k decides) therefore favour junco's `total`, while decide-heavy ones favour tldr. tldr's memory stays \
 bounded by its caps whatever the history length; junco's grows with history.\n");
+    println!("**History is the harness's job.** junco's retroactive answers (rules added after commits, late events, what-if, rollback) need the history it keeps. A harness that keeps its own log gets the same answers from tldr by replaying it into a fresh `Policy`, or into a `clone` taken as a checkpoint; verdicts are a pure function of rules and events (`tests/replay.rs`). Replay runs at tldr's commit cost, the same O(history) junco pays at decide.\n");
     for wl in files.iter().filter(|p| p.extension().is_some_and(|e| e == "wl")) {
         let stem = wl.file_stem().unwrap().to_string_lossy().to_string();
         let text = std::fs::read_to_string(wl).unwrap_or_default();

@@ -2,7 +2,8 @@
 #![allow(
     clippy::unwrap_used,
     clippy::std_instead_of_core,
-    clippy::std_instead_of_alloc
+    clippy::std_instead_of_alloc,
+    clippy::arithmetic_side_effects
 )]
 use tldr::*;
 
@@ -320,5 +321,46 @@ fn signatures_wider_than_64_bits_are_refused() {
     for (k, want) in [(64, Ok(())), (65, Err(Error::TooManyAtoms)), (70, Err(Error::TooManyAtoms))] {
         let r = Policy::default().rule(&forbid(vec![], Tail::Or((0..k).map(count).collect())));
         assert_eq!(r, want, "{k} one-bit atoms");
+    }
+}
+
+/// Few keys live at once never fill the key cap, however many have come and gone: a key whose
+/// window entries have all expired summarizes the same future as the else branch. (Once, its
+/// expired entries kept it apart forever, and every commit was refused.)
+#[test]
+fn expired_windows_free_their_keys() {
+    let mut p = Policy::new(Caps { keys: 1000, ..Caps::default() });
+    let me = || is("u", Cmp::Eq, var("u"));
+    p.rule(&forbid(vec![atom("u", Cmp::Eq, var("u"))], Tail::within(me(), 10))).unwrap();
+    // A new user per event, then 5000 users in turn.
+    for (i, users) in (0..50_000u64).map(|i| (i, if i < 25_000 { i } else { i % 5000 })) {
+        assert_eq!(p.commit(&ev(i, &format!(r#"{{"u":{users}}}"#))), Ok(()), "event {i}");
+    }
+    assert!(p.cells() <= 1000, "{} cells", p.cells());
+}
+
+/// A keyed automaton with few states held never fills a tight state cap: stale union-find roots
+/// are dropped before deciding what to forget. (Once, they kept it from forgetting at all.)
+#[test]
+fn held_states_alone_count_against_the_state_cap() {
+    let me = |b: bool| Test::Atom(atom("u", if b { Cmp::Eq } else { Cmp::Ne }, var("u")));
+    // An `a` by this user exactly 11 of their own events ago.
+    let other = Re::Star(Box::new(Re::Test(me(false))));
+    let mut v = vec![Re::All, Re::Test(Test::And(vec![me(true), is("x", Cmp::Eq, val("a"))]))];
+    for _ in 0..11 {
+        v.push(other.clone());
+        v.push(Re::Test(me(true)));
+    }
+    v.push(other);
+    for users in [1, 5] {
+        let mut p = Policy::new(Caps { states: 100, ..Caps::default() });
+        p.rule(&forbid(vec![atom("u", Cmp::Eq, var("u"))], Re::Concat(v.clone()))).unwrap();
+        let mut z = 1u64;
+        for i in 0..20_000u64 {
+            z = z.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            let x = if z >> 63 == 0 { "a" } else { "b" };
+            let e = ev(i, &format!(r#"{{"u":{},"x":"{x}"}}"#, (z >> 32) % users));
+            assert_eq!(p.commit(&e), Ok(()), "users {users}, event {i}");
+        }
     }
 }
