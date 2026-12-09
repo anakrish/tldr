@@ -68,6 +68,79 @@ fn exponential_automata_are_bounded() {
     }
 }
 
+/// Circuit breaker: no call to a tool once `m` of the agent's last `k` results from it were
+/// errors. The window counts results, not time, so it is a regular part and not a `Count`: an
+/// error, then at most `k - 1` more results, `m - 1` of them errors.
+fn breaker(k: usize, m: usize) -> Rule {
+    let on = |a: Atom| {
+        Re::Test(Test::And(vec![
+            Test::Atom(atom("agent", Cmp::Eq, var("a"))),
+            Test::Atom(atom("tool", Cmp::Eq, var("t"))),
+            Test::Atom(a),
+        ]))
+    };
+    let result = || on(atom("action", Cmp::Ne, val("call")));
+    let failed = || on(atom("action", Cmp::Eq, val("error")));
+    let skip = || {
+        Re::Star(Box::new(Re::Test(Test::Or(vec![
+            Test::Atom(atom("agent", Cmp::Ne, var("a"))),
+            Test::Atom(atom("tool", Cmp::Ne, var("t"))),
+            is("action", "call"),
+        ]))))
+    };
+    let window = (1..k).flat_map(|_| [Re::Union(vec![result(), Re::Eps]), skip()]);
+    let enough = (1..m).flat_map(|_| [Re::All, failed()]);
+    let tail = Re::Concat(vec![
+        Re::All,
+        failed(),
+        Re::Inter(vec![
+            Re::Concat(std::iter::once(skip()).chain(window).collect()),
+            Re::Concat(enough.chain([Re::All]).collect()),
+        ]),
+    ]);
+    forbid(vec![atom("action", Cmp::Eq, val("call")), atom("agent", Cmp::Eq, var("a")), atom("tool", Cmp::Eq, var("t"))], tail)
+}
+
+#[test]
+fn circuit_breakers_exhaust_the_state_cap() {
+    let at = |seq: u64, pair: usize, action: &str| {
+        ev(seq, &format!(r#"{{"agent":"a{}","tool":"t{}","action":"{action}"}}"#, pair / 50, pair % 50))
+    };
+    // An ordinary breaker: it opens at 5 errors and closes once one of them leaves the window.
+    let mut p = Policy::default();
+    p.rule(&breaker(20, 5)).unwrap();
+    (1..=5).for_each(|seq| p.commit(&at(seq, 0, "error")).unwrap());
+    assert!(matches!(p.decide(&at(6, 0, "call")), Ok(Verdict::Deny(..))));
+    (6..=21).for_each(|seq| p.commit(&at(seq, 0, "ok")).unwrap());
+    assert_eq!(p.decide(&at(22, 0, "call")), Ok(Verdict::Allow));
+
+    // 5 agents with 50 tools each, 15% of results errors. One key holds one state at a time
+    // (above), but each breaker holds the state of its own recent errors: about 250 at once.
+    const PAIRS: usize = 250;
+    let mut p = Policy::new(Caps { states: 1 << 10, ..Caps::default() });
+    p.rule(&breaker(20, 5)).unwrap();
+    let (mut seq, mut rng) = (0, 1u64);
+    let mut round = |p: &mut Policy| {
+        (0..PAIRS)
+            .filter(|&pair| {
+                seq += 1;
+                rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+                let action = if (rng >> 33) % 100 < 15 { "error" } else { "ok" };
+                p.commit(&at(seq, pair, action)) == Err(Error::Full(0, Why::States))
+            })
+            .count()
+    };
+    let mut refused = 0;
+    fast("results", Duration::from_secs(5), || {
+        for _ in 0..12 {
+            refused = round(&mut p);
+        }
+    });
+    // By the twelfth round every result is refused, with 250 of the default 2^20 keys in use.
+    assert_eq!(refused, PAIRS);
+    assert!(p.cells() <= PAIRS + 1, "cells {}", p.cells());
+}
+
 #[test]
 fn deep_and_wide_rules_are_refused_or_cheap() {
     // Deep: over the depth cap is refused before any recursion.
@@ -108,6 +181,55 @@ fn key_floods_are_refused_at_the_cap() {
     // Remembered keys still answer exactly; unseen ones too (they share the else branch).
     assert!(matches!(p.decide(&ev(60_000, r#"{"p":"u0"}"#)), Ok(Verdict::Deny(..))));
     assert_eq!(p.decide(&ev(60_000, r#"{"p":"never"}"#)), Ok(Verdict::Allow));
+}
+
+#[test]
+fn refund_approvals_need_cells_for_every_account() {
+    // junco's `policies/refund.junco`: a refund needs its account authorized for its customer,
+    // then an approval of the same refund, customer and amount. An authorization names no refund
+    // and an approval names no account, so each approval adds cells for every account its
+    // customer has authorized.
+    const ACCOUNTS: usize = 16;
+    let on = |action: &str, vars: &[(&str, &str)]| {
+        let binds = vars.iter().map(|&(field, v)| Test::Atom(atom(field, Cmp::Eq, var(v))));
+        Re::Test(Test::And(std::iter::once(is("action", action)).chain(binds).collect()))
+    };
+    let tail = Re::Concat(vec![
+        Re::All,
+        on("authorize", &[("customer_id", "c"), ("account_id", "acc")]),
+        Re::All,
+        on("approve", &[("refund_id", "r"), ("customer_id", "c"), ("approved_amount", "a")]),
+        Re::All,
+    ]);
+    let head = vec![
+        atom("action", Cmp::Eq, val("refund")),
+        atom("refund_id", Cmp::Eq, var("r")),
+        atom("account_id", Cmp::Eq, var("acc")),
+        atom("customer_id", Cmp::Eq, var("c")),
+        atom("approved_amount", Cmp::Eq, var("a")),
+    ];
+    let mut p = Policy::new(Caps { keys: 1 << 12, ..Caps::default() });
+    p.rule(&Rule { mode: Mode::Require, head, tail: tail.into() }).unwrap();
+    let mut seq = 0;
+    let mut send = |p: &mut Policy, fields: String| {
+        seq += 1;
+        p.commit(&ev(seq, &format!(r#"{{"customer_id":"shop",{fields}}}"#)))
+    };
+    let approve = |j: usize| format!(r#""action":"approve","refund_id":"r{j}","approved_amount":100"#);
+    let approved = fast("refunds", Duration::from_secs(5), || {
+        (0..ACCOUNTS).for_each(|i| send(&mut p, format!(r#""action":"authorize","account_id":"acc{i}""#)).unwrap());
+        (0..1000).take_while(|&j| send(&mut p, approve(j)).is_ok()).count()
+    });
+    // One shop with 16 accounts: each approval costs two cells per account, so `1 << 12` cells
+    // hold at most 128 approvals.
+    assert!(approved <= 128 && p.cells() >= 2 * ACCOUNTS * approved, "approved {approved}, cells {}", p.cells());
+    assert_eq!(send(&mut p, approve(approved)), Err(Error::Full(0, Why::KeyCap)));
+    // A refused approval is not part of the history: its refund is denied, an earlier one allowed.
+    let refund = |j: usize| {
+        ev(1 << 20, &format!(r#"{{"action":"refund","refund_id":"r{j}","account_id":"acc0","customer_id":"shop","approved_amount":100}}"#))
+    };
+    assert_eq!(p.decide(&refund(0)), Ok(Verdict::Allow));
+    assert!(matches!(p.decide(&refund(approved)), Ok(Verdict::Deny(..))));
 }
 
 #[test]
