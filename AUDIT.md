@@ -94,3 +94,20 @@ lazy tables, and the `keys`, `states` and `count` caps.
 | R3 | Medium (false explanation) | `expired` restored one counter leaf at a time, so in `Not(C) or C` (two leaves) restoring one copy flipped the verdict that can never flip. | Fixed: the event is restored in every windowed counter at once; a counter whose answer then cannot be known makes the explanation `None` (three-valued). Test: `expiry_explanations_restore_every_counter`. |
 | R4 | Medium (unjustified refusals) | `KeyCap` checked `cells × fan` against the cap, the worst case of any event, so an event that retires a key was refused at the cap (keys=2: every approval consumption). | Fixed: past that fast path, an exact bound on the cells the event adds; when the event may remove cells or windows expire by its time, it is tried on a copy. Commits now also lower `due` for the windows they add to (before, an entry with a shorter window could expire unnoticed, refusing an event that fits). Cost: none measured once trial copies stopped allocating on every commit (suite median 1.02x; outliers matched the previous build on rerun). Test: `state_reducing_commits_fit_at_the_cap`. |
 | R5 | Low (resource leak) | A rule refused at load (e.g. `TooManyAtoms`) left its interned paths, which every later event looks up. | Fixed: truncated on refusal. Test: `refused_loads_keep_no_paths` (in `lib.rs`). |
+
+## Phase 4: resource amplification (2026-12-08)
+
+Found by the resource review (probes in `junco-oracle/examples/dos.rs`). Fixes were checked
+against every benchmark workload: verdicts unchanged.
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| H1 | High (memory) | An `And` of L identical windowed counters kept L rings per cell: 3,200 copies held 5 GiB with 0 refusals, and 20,000 were killed by the kernel. | Fixed: equal tail parts share a leaf (now ~7 MB); distinct counters are bounded by `Caps::bytes` (`equal_tail_parts_share_a_leaf`, `the_byte_budget_bounds_counters_and_recovers`) |
+| H2 | High (memory at load) | A rule's class table is accepted up to `caps.states` classes (~48 B each): 3,000 such rules held 8.2 GiB. | Fixed: tables count against `Caps::bytes`; partly built tables need room for four states (`TooBig`) |
+| H6 | High (accounting) | No cap bounded the product keys × counters × `n` × 16 B, nor bytes. | Fixed: policy-wide `Caps::bytes`, checked at load and before each commit (`Why::Memory`) |
+| H7 | Low (memory) | Key values were not counted: 50k keys of 16 KiB held 817 MB. | Fixed: counted against `Caps::bytes` (`the_byte_budget_counts_key_values`; past 1 GiB the probe is refused) |
+| A1 | Medium (availability) | A rule could load yet be unable to step (classes near `caps.states`): up to 2,999/3,000 commits refused. | Fixed: refused at load (`TooBig`) |
+| H3 | Medium (load CPU) | Loading was quadratic in rules (25,600 rules: 19.5 s). | Fixed: rules and summaries indexed, `heads` kept sorted incrementally (0.12 s) |
+| H4, H5 | Low (CPU with thousands of rules) | Per-event and per-decision cost proportional to the policy size. | Open |
+| A2 | Low (CPU) | The trial copy near the key cap costs Θ(summary). | Open (inherent to exact all-or-nothing refusal) |
+| C1 | Cost | The byte budget costs 5-8% of commit time (≈8-30 ns per commit: bookkeeping and key-size bounds); decisions are unaffected. | Open: keep or trim |

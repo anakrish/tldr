@@ -12,8 +12,8 @@ junco fuzz/benches/binding-churn: history=16385 bindings=4, 512 sweeps
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/240ns | 90ns/110ns | - | - | 2.18ms | 37.7us | 12.9 (+0.3) | 2048 (0) | ref |
-| junco-trace | 120ns/560ns | 140ns/170ns | - | - | 2.59ms | 111.0us | 12.0 (+1.9) | 2048 (0) | = |
+| tldr | 110ns/190ns | 110ns/130ns | - | - | 2.08ms | 44.8us | 13.1 (+0.3) | 2048 (0) | ref |
+| junco-trace | 110ns/420ns | 140ns/160ns | - | - | 2.39ms | 105.7us | 12.0 (+1.9) | 2048 (0) | = |
 
 ```sh
 target/release/bench run target/bench/00-churn-w4-L16385.wl
@@ -26,8 +26,8 @@ junco fuzz/benches/binding-churn: history=16385 bindings=16, 128 sweeps
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/200ns | 100ns/120ns | - | - | 2.26ms | 34.8us | 13.0 (+0.3) | 2048 (0) | ref |
-| junco-trace | 120ns/430ns | 170ns/200ns | - | - | 2.50ms | 95.2us | 12.0 (+1.7) | 2048 (0) | = |
+| tldr | 120ns/260ns | 120ns/270ns | - | - | 2.74ms | 55.5us | 13.1 (+0.3) | 2048 (0) | ref |
+| junco-trace | 110ns/590ns | 150ns/180ns | - | - | 2.50ms | 109.8us | 12.0 (+1.8) | 2048 (0) | = |
 
 ```sh
 target/release/bench run target/bench/01-churn-w16-L16385.wl
@@ -40,8 +40,8 @@ junco fuzz/benches/binding-churn: history=16385 bindings=17, 120 sweeps
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/150ns | 100ns/120ns | - | - | 2.25ms | 35.9us | 12.8 (+0.3) | 2040 (0) | ref |
-| junco-trace | 110ns/850ns | 500ns/770ns | - | - | 3.76ms | 109.3us | 11.7 (+1.6) | 2040 (0) | = |
+| tldr | 120ns/150ns | 120ns/160ns | - | - | 2.24ms | 25.6us | 13.0 (+0.3) | 2040 (0) | ref |
+| junco-trace | 120ns/450ns | 510ns/800ns | - | - | 3.22ms | 107.8us | 12.1 (+1.9) | 2040 (0) | = |
 
 ```sh
 target/release/bench run target/bench/02-churn-w17-L16385.wl
@@ -54,8 +54,8 @@ junco fuzz/benches/binding-churn: history=16385 bindings=32, 64 sweeps
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 130ns/290ns | 100ns/130ns | - | - | 2.78ms | 34.0us | 12.9 (+0.2) | 2048 (0) | ref |
-| junco-trace | 110ns/570ns | 770ns/1.3us | - | - | 3.78ms | 108.5us | 12.0 (+1.7) | 2048 (0) | = |
+| tldr | 120ns/190ns | 130ns/170ns | - | - | 2.37ms | 36.7us | 13.1 (+0.4) | 2048 (0) | ref |
+| junco-trace | 120ns/440ns | 820ns/1.4us | - | - | 3.87ms | 89.0us | 12.0 (+1.8) | 2048 (0) | = |
 
 ```sh
 target/release/bench run target/bench/03-churn-w32-L16385.wl
@@ -68,8 +68,8 @@ junco fuzz/benches/binding-churn: history=16385 bindings=256, 8 sweeps
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 130ns/310ns | 110ns/140ns | - | - | 2.58ms | 36.4us | 13.1 (+0.6) | 2048 (0) | ref |
-| junco-trace | 110ns/600ns | 4.5us/8.6us | - | - | 11.36ms | 108.8us | 11.8 (+1.6) | 2048 (0) | = |
+| tldr | 130ns/380ns | 140ns/171ns | - | - | 3.04ms | 42.7us | 13.3 (+0.5) | 2048 (0) | ref |
+| junco-trace | 120ns/570ns | 4.6us/8.9us | - | - | 11.75ms | 91.1us | 12.1 (+1.8) | 2048 (0) | = |
 
 ```sh
 target/release/bench run target/bench/04-churn-w256-L16385.wl
@@ -82,8 +82,8 @@ junco fuzz/benches/binding-churn: history=16385 bindings=1024, 2 sweeps
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 140ns/660ns | 120ns/160ns | - | - | 2.92ms | 36.2us | 13.6 (+1.1) | 2048 (0) | ref |
-| junco-trace | 110ns/630ns | 16.9us/40.8us | - | - | 38.27ms | 111.1us | 12.0 (+1.7) | 2048 (0) | = |
+| tldr | 140ns/610ns | 150ns/190ns | - | - | 2.83ms | 39.9us | 14.0 (+1.1) | 2048 (0) | ref |
+| junco-trace | 120ns/460ns | 17.6us/36.8us | - | - | 38.59ms | 89.6us | 12.3 (+2.1) | 2048 (0) | = |
 
 ```sh
 target/release/bench run target/bench/05-churn-w1024-L16385.wl
@@ -96,8 +96,8 @@ junco fuzz/benches/binding-churn: history=65537 bindings=16, 32 sweeps
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 130ns/160ns | 100ns/130ns | - | - | 8.54ms | 35.0us | 36.6 (+0.8) | 512 (0) | ref |
-| junco-trace | 110ns/620ns | 150ns/620ns | - | - | 8.68ms | 112.1us | 35.2 (+6.5) | 512 (0) | = |
+| tldr | 120ns/270ns | 120ns/280ns | - | - | 8.08ms | 47.2us | 36.7 (+0.8) | 512 (0) | ref |
+| junco-trace | 110ns/640ns | 150ns/620ns | - | - | 8.64ms | 105.7us | 34.8 (+5.8) | 512 (0) | = |
 
 ```sh
 target/release/bench run target/bench/06-churn-w16-L65537.wl
@@ -110,8 +110,8 @@ junco fuzz/benches/binding-churn: history=65537 bindings=17, 30 sweeps
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 130ns/200ns | 100ns/120ns | - | - | 8.53ms | 35.0us | 36.4 (+0.7) | 510 (0) | ref |
-| junco-trace | 110ns/620ns | 490ns/760ns | - | - | 8.87ms | 111.5us | 35.2 (+6.2) | 510 (0) | = |
+| tldr | 120ns/240ns | 120ns/330ns | - | - | 8.09ms | 45.3us | 36.6 (+0.7) | 510 (0) | ref |
+| junco-trace | 120ns/600ns | 510ns/820ns | - | - | 9.92ms | 91.3us | 35.3 (+6.3) | 510 (0) | = |
 
 ```sh
 target/release/bench run target/bench/07-churn-w17-L65537.wl
@@ -124,10 +124,10 @@ jpe cache_ab ab: 32000 checks, 1 cycling binding keys, growing history
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 80ns/100ns | - | 150ns/200ns | 4.94ms | 22.4us | 20.5 (+1.5) | 32000 (0) | ref |
-| junco-trace | 110ns/630ns | 160ns/330ns | - | 270ns/790ns | 9.68ms | 51.4us | 19.0 (+3.4) | 32000 (0) | = |
-| junco-validator | - | - | - | 210ns/560ns | 7.07ms | 47.8us | 18.8 (+3.1) | 32000 (0) | = |
-| junco-validator-nocache | - | - | - | 161.3us/317.6us | 5137.56ms | 47.4us | 18.6 (+3.0) | 32000 (0) | = |
+| tldr | 80ns/90ns | 100ns/120ns | - | 180ns/210ns | 5.66ms | 24.5us | 20.9 (+1.5) | 32000 (0) | ref |
+| junco-trace | 110ns/550ns | 160ns/190ns | - | 270ns/720ns | 9.13ms | 50.1us | 19.3 (+3.6) | 32000 (0) | = |
+| junco-validator | - | - | - | 190ns/610ns | 6.74ms | 48.1us | 18.8 (+3.3) | 32000 (0) | = |
+| junco-validator-nocache | - | - | - | 159.4us/318.4us | 5130.86ms | 43.9us | 18.6 (+2.9) | 32000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/08-ab-k1-n32000.wl
@@ -142,10 +142,10 @@ jpe cache_ab ab: 32000 checks, 20 cycling binding keys, growing history
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/100ns | 80ns/100ns | - | 160ns/190ns | 5.11ms | 29.9us | 20.7 (+1.6) | 32000 (0) | ref |
-| junco-trace | 160ns/930ns | 140.5us/277.9us | - | 140.6us/278.1us | 4497.66ms | 49.2us | 19.3 (+3.8) | 32000 (0) | = |
-| junco-validator | - | - | - | 141.1us/278.1us | 4496.12ms | 48.7us | 18.7 (+3.3) | 32000 (0) | = |
-| junco-validator-nocache | - | - | - | 139.8us/277.3us | 4485.09ms | 42.2us | 18.5 (+2.9) | 32000 (0) | = |
+| tldr | 70ns/80ns | 100ns/120ns | - | 170ns/200ns | 5.35ms | 43.6us | 20.9 (+1.5) | 32000 (0) | ref |
+| junco-trace | 150ns/940ns | 141.4us/280.0us | - | 141.5us/280.2us | 4536.07ms | 35.1us | 18.7 (+3.0) | 32000 (0) | = |
+| junco-validator | - | - | - | 139.9us/276.8us | 4483.58ms | 42.3us | 18.5 (+2.9) | 32000 (0) | = |
+| junco-validator-nocache | - | - | - | 139.8us/276.7us | 4477.86ms | 39.9us | 18.8 (+3.3) | 32000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/09-ab-k20-n32000.wl
@@ -160,10 +160,10 @@ jpe cache_ab count: 4000 checks, 1 cycling binding keys, growing history
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 80ns/100ns | - | 150ns/190ns | 618.4us | 14.8us | 5.7 (+0.4) | 4000 (0) | ref |
-| junco-trace | 110ns/670ns | 150ns/200ns | - | 260ns/840ns | 1.17ms | 40.2us | 5.2 (+0.7) | 4000 (0) | = |
-| junco-validator | - | - | - | 190ns/700ns | 873.5us | 40.4us | 5.1 (+0.6) | 4000 (0) | = |
-| junco-validator-nocache | - | - | - | 19.8us/39.7us | 80.66ms | 38.5us | 5.2 (+0.7) | 4000 (0) | = |
+| tldr | 70ns/80ns | 90ns/120ns | - | 160ns/190ns | 655.4us | 26.2us | 6.0 (+0.4) | 4000 (0) | ref |
+| junco-trace | 110ns/600ns | 170ns/200ns | - | 280ns/780ns | 1.22ms | 34.4us | 5.1 (+0.7) | 4000 (0) | = |
+| junco-validator | - | - | - | 200ns/540ns | 884.7us | 35.4us | 5.2 (+0.7) | 4000 (0) | = |
+| junco-validator-nocache | - | - | - | 21.0us/40.3us | 82.44ms | 35.0us | 5.2 (+0.7) | 4000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/10-count-k1-n4000.wl
@@ -178,8 +178,8 @@ jpe shapes shape-intersect-star-k16: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/160ns | 170ns/390ns | - | - | 261.9us | 53.4us | 4.8 (+0.2) | 100 (100) | ref |
-| junco-trace | 120ns/520ns | 150ns/350ns | - | - | 335.4us | 49.0us | 4.2 (+0.5) | 100 (100) | = |
+| tldr | 60ns/80ns | 100ns/230ns | - | - | 129.6us | 41.5us | 5.0 (+0.2) | 100 (100) | ref |
+| junco-trace | 120ns/480ns | 150ns/290ns | - | - | 323.7us | 38.1us | 4.3 (+0.4) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/100-shape-intersect-star-k16.wl
@@ -192,8 +192,8 @@ jpe shapes shape-intersect-star-k256: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/80ns | 80ns/170ns | - | - | 127.6us | 121.4us | 5.2 (+0.4) | 100 (100) | ref |
-| junco-trace | 120ns/510ns | 150ns/320ns | - | - | 313.2us | 165.4us | 4.6 (+0.5) | 100 (100) | = |
+| tldr | 60ns/80ns | 100ns/190ns | - | - | 130.8us | 174.2us | 5.2 (+0.3) | 100 (100) | ref |
+| junco-trace | 120ns/610ns | 150ns/340ns | - | - | 323.9us | 183.1us | 4.6 (+0.6) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/101-shape-intersect-star-k256.wl
@@ -206,8 +206,8 @@ jpe shapes shape-not-star-k16: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/90ns | 80ns/170ns | - | - | 160.8us | 50.2us | 4.9 (+0.3) | 100 (100) | ref |
-| junco-trace | 120ns/430ns | 140ns/290ns | - | - | 324.6us | 72.4us | 4.4 (+0.4) | 100 (100) | = |
+| tldr | 70ns/90ns | 90ns/310ns | - | - | 151.6us | 52.8us | 5.0 (+0.3) | 100 (100) | ref |
+| junco-trace | 120ns/680ns | 140ns/410ns | - | - | 346.3us | 81.9us | 4.4 (+0.6) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/102-shape-not-star-k16.wl
@@ -220,8 +220,8 @@ jpe shapes shape-not-star-k256: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/120ns | 80ns/190ns | - | - | 202.0us | 1.40ms | 5.1 (+0.4) | 100 (100) | ref |
-| junco-trace | 120ns/520ns | 150ns/320ns | - | - | 1.40ms | 5.25ms | 4.5 (+0.6) | 100 (100) | = |
+| tldr | 80ns/110ns | 100ns/230ns | - | - | 183.8us | 1.38ms | 5.2 (+0.4) | 100 (100) | ref |
+| junco-trace | 120ns/740ns | 150ns/820ns | - | - | 1.44ms | 4.95ms | 4.6 (+0.7) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/103-shape-not-star-k256.wl
@@ -234,8 +234,8 @@ jpe shapes shape-intersect-not-k16: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 80ns/190ns | - | - | 164.3us | 34.8us | 4.9 (+0.3) | 100 (100) | ref |
-| junco-trace | 120ns/660ns | 150ns/330ns | - | - | 327.1us | 576.3us | 4.3 (+0.5) | 100 (100) | = |
+| tldr | 70ns/90ns | 100ns/230ns | - | - | 150.4us | 47.8us | 5.0 (+0.2) | 100 (100) | ref |
+| junco-trace | 120ns/580ns | 150ns/340ns | - | - | 337.6us | 595.0us | 4.4 (+0.6) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/104-shape-intersect-not-k16.wl
@@ -248,8 +248,8 @@ jpe shapes shape-intersect-not-k256: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/120ns | 80ns/210ns | - | - | 204.4us | 1.31ms | 5.2 (+0.5) | 100 (100) | ref |
-| junco-trace | 120ns/590ns | 19.03ms/19.18ms | - | - | 1904.60ms | 7.70ms | 5.4 (+1.5) | 100 (0) err=100 | **DIFFERS** |
+| tldr | 80ns/110ns | 100ns/300ns | - | - | 183.7us | 1.32ms | 5.4 (+0.4) | 100 (100) | ref |
+| junco-trace | 120ns/620ns | 19.10ms/19.65ms | - | - | 1912.23ms | 7.82ms | 5.5 (+1.6) | 100 (0) err=100 | **DIFFERS** |
 
 ```sh
 target/release/bench run target/bench/105-shape-intersect-not-k256.wl
@@ -262,8 +262,8 @@ jpe shapes shape-nested-star-k16: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 80ns/200ns | - | - | 161.1us | 29.5us | 4.8 (+0.3) | 100 (100) | ref |
-| junco-trace | 120ns/611ns | 140ns/330ns | - | - | 324.0us | 57.7us | 4.4 (+0.6) | 100 (100) | = |
+| tldr | 70ns/90ns | 100ns/230ns | - | - | 150.9us | 52.3us | 5.0 (+0.3) | 100 (100) | ref |
+| junco-trace | 120ns/540ns | 150ns/330ns | - | - | 326.6us | 54.5us | 4.3 (+0.4) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/106-shape-nested-star-k16.wl
@@ -276,8 +276,8 @@ jpe shapes shape-nested-star-k256: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/120ns | 80ns/240ns | - | - | 201.9us | 896.3us | 5.1 (+0.6) | 100 (100) | ref |
-| junco-trace | 120ns/610ns | 150ns/290ns | - | - | 317.1us | 3.86ms | 4.6 (+0.6) | 100 (100) | = |
+| tldr | 80ns/110ns | 100ns/270ns | - | - | 184.7us | 894.7us | 5.2 (+0.4) | 100 (100) | ref |
+| junco-trace | 120ns/630ns | 150ns/380ns | - | - | 334.3us | 3.98ms | 4.6 (+0.7) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/107-shape-nested-star-k256.wl
@@ -290,8 +290,8 @@ jpe shapes shape-wide-and-k16: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/70ns | 80ns/200ns | - | - | 83.2us | 22.1us | 4.8 (+0.3) | 100 (0) | ref |
-| junco-trace | 120ns/450ns | 130ns/280ns | - | - | 319.1us | 24.1us | 4.3 (+0.7) | 100 (0) | = |
+| tldr | 40ns/70ns | 100ns/440ns | - | - | 92.1us | 38.4us | 4.9 (+0.2) | 100 (0) | ref |
+| junco-trace | 120ns/430ns | 140ns/330ns | - | - | 320.3us | 23.1us | 4.3 (+0.5) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/108-shape-wide-and-k16.wl
@@ -304,8 +304,8 @@ jpe shapes shape-wide-and-k256: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/70ns | 80ns/180ns | - | - | 84.5us | 178.3us | 5.2 (+0.5) | 100 (0) | ref |
-| junco-trace | 120ns/620ns | 130ns/280ns | - | - | 319.0us | 116.3us | 4.5 (+0.5) | 100 (0) | = |
+| tldr | 40ns/70ns | 90ns/190ns | - | - | 89.0us | 234.6us | 5.4 (+0.4) | 100 (0) | ref |
+| junco-trace | 120ns/540ns | 140ns/310ns | - | - | 324.4us | 116.8us | 4.5 (+0.6) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/109-shape-wide-and-k256.wl
@@ -318,10 +318,10 @@ jpe cache_ab count: 4000 checks, 15 cycling binding keys, growing history
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/90ns | 80ns/90ns | - | 150ns/180ns | 595.6us | 16.2us | 5.9 (+0.4) | 4000 (0) | ref |
-| junco-trace | 120ns/620ns | 310ns/340ns | - | 420ns/950ns | 1.80ms | 32.4us | 5.2 (+0.7) | 4000 (0) | = |
-| junco-validator | - | - | - | 350ns/740ns | 1.49ms | 37.6us | 5.2 (+0.6) | 4000 (0) | = |
-| junco-validator-nocache | - | - | - | 18.6us/35.8us | 73.43ms | 29.3us | 5.2 (+0.6) | 4000 (0) | = |
+| tldr | 70ns/90ns | 100ns/120ns | - | 170ns/200ns | 686.3us | 21.5us | 6.2 (+0.4) | 4000 (0) | ref |
+| junco-trace | 120ns/630ns | 310ns/370ns | - | 420ns/960ns | 1.80ms | 33.7us | 5.3 (+0.7) | 4000 (0) | = |
+| junco-validator | - | - | - | 350ns/690ns | 1.48ms | 35.4us | 5.2 (+0.7) | 4000 (0) | = |
+| junco-validator-nocache | - | - | - | 18.0us/35.7us | 73.46ms | 35.0us | 5.2 (+0.7) | 4000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/11-count-k15-n4000.wl
@@ -336,8 +336,8 @@ jpe shapes notx-union-k8: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/90ns | 80ns/190ns | - | - | 150.4us | 32.5us | 4.8 (+0.3) | 100 (100) | ref |
-| junco-trace | 120ns/590ns | 150ns/300ns | - | - | 368.5us | 77.3us | 4.4 (+0.6) | 100 (100) | = |
+| tldr | 60ns/80ns | 100ns/260ns | - | - | 142.9us | 31.5us | 5.0 (+0.2) | 100 (100) | ref |
+| junco-trace | 120ns/570ns | 150ns/330ns | - | - | 376.1us | 76.2us | 4.4 (+0.5) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/110-notx-union-k8.wl
@@ -350,8 +350,8 @@ jpe shapes notx-concat-k8: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/90ns | 80ns/230ns | - | - | 148.2us | 24.4us | 4.9 (+0.3) | 100 (100) | ref |
-| junco-trace | 120ns/590ns | 150ns/320ns | - | - | 331.8us | 43.9us | 4.4 (+0.6) | 100 (100) | = |
+| tldr | 60ns/90ns | 100ns/230ns | - | - | 141.2us | 28.2us | 5.0 (+0.3) | 100 (100) | ref |
+| junco-trace | 120ns/670ns | 150ns/320ns | - | - | 335.6us | 44.0us | 4.3 (+0.6) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/111-notx-concat-k8.wl
@@ -364,8 +364,8 @@ jpe shapes notx-union-k16: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/90ns | 80ns/180ns | - | - | 156.4us | 31.9us | 4.9 (+0.4) | 100 (100) | ref |
-| junco-trace | 120ns/610ns | 150ns/310ns | - | - | 337.9us | 48.6us | 4.3 (+0.6) | 100 (100) | = |
+| tldr | 70ns/90ns | 100ns/280ns | - | - | 148.0us | 36.1us | 4.9 (+0.2) | 100 (100) | ref |
+| junco-trace | 260ns/1.2us | 290ns/600ns | - | - | 725.9us | 49.3us | 4.4 (+0.4) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/112-notx-union-k16.wl
@@ -378,8 +378,8 @@ jpe shapes notx-concat-k16: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 80ns/230ns | - | - | 158.6us | 33.6us | 4.7 (+0.2) | 100 (100) | ref |
-| junco-trace | 120ns/490ns | 150ns/290ns | - | - | 324.8us | 68.5us | 4.4 (+0.6) | 100 (100) | = |
+| tldr | 70ns/90ns | 100ns/280ns | - | - | 150.2us | 36.9us | 4.9 (+0.2) | 100 (100) | ref |
+| junco-trace | 120ns/700ns | 150ns/300ns | - | - | 338.6us | 72.5us | 4.4 (+0.6) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/113-notx-concat-k16.wl
@@ -392,8 +392,8 @@ jpe shapes notx-union-k32: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 150ns/190ns | 160ns/430ns | - | - | 308.2us | 49.3us | 4.9 (+0.3) | 100 (100) | ref |
-| junco-trace | 120ns/730ns | 150ns/320ns | - | - | 345.4us | 94.2us | 4.3 (+0.6) | 100 (100) | = |
+| tldr | 70ns/100ns | 100ns/290ns | - | - | 162.5us | 54.3us | 5.1 (+0.2) | 100 (100) | ref |
+| junco-trace | 120ns/570ns | 150ns/310ns | - | - | 330.8us | 90.0us | 4.3 (+0.6) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/114-notx-union-k32.wl
@@ -406,8 +406,8 @@ jpe shapes notx-concat-k32: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/110ns | 80ns/220ns | - | - | 173.0us | 58.8us | 4.9 (+0.3) | 100 (100) | ref |
-| junco-trace | 120ns/600ns | 140ns/310ns | - | - | 370.8us | 121.9us | 4.4 (+0.7) | 100 (100) | = |
+| tldr | 70ns/90ns | 100ns/320ns | - | - | 160.5us | 66.7us | 5.0 (+0.2) | 100 (100) | ref |
+| junco-trace | 120ns/530ns | 150ns/320ns | - | - | 329.7us | 118.8us | 4.5 (+0.7) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/115-notx-concat-k32.wl
@@ -420,8 +420,8 @@ jpe shapes deep-union-1000: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/80ns | 80ns/170ns | - | - | 121.5us | 82.0us | 5.9 (+0.4) | 100 (0) | ref |
-| junco-trace | 120ns/430ns | 140ns/290ns | - | - | 313.4us | 165.0us | 5.3 (+0.5) | 100 (0) | = |
+| tldr | 60ns/80ns | 90ns/220ns | - | - | 128.8us | 129.1us | 6.0 (+0.5) | 100 (0) | ref |
+| junco-trace | 120ns/570ns | 140ns/320ns | - | - | 320.0us | 169.0us | 5.3 (+0.5) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/116-deep-union-1000.wl
@@ -434,8 +434,8 @@ jpe shapes deep-concat-1000: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/80ns | 80ns/190ns | - | - | 120.9us | 59.8us | 5.9 (+0.4) | 100 (0) | ref |
-| junco-trace | 120ns/510ns | 140ns/280ns | - | - | 304.7us | 93.2us | 5.2 (+0.3) | 100 (0) | = |
+| tldr | 60ns/70ns | 90ns/220ns | - | - | 125.6us | 97.7us | 5.9 (+0.3) | 100 (0) | ref |
+| junco-trace | 120ns/570ns | 140ns/280ns | - | - | 305.7us | 108.1us | 5.2 (+0.4) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/117-deep-concat-1000.wl
@@ -448,8 +448,8 @@ jpe shapes deep-intersect-1000: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/90ns | 80ns/180ns | - | - | 122.3us | 84.9us | 5.8 (+0.3) | 100 (0) | ref |
-| junco-trace | 120ns/580ns | 140ns/280ns | - | - | 320.2us | 180.3us | 5.2 (+0.4) | 100 (0) | = |
+| tldr | 50ns/80ns | 90ns/270ns | - | - | 123.6us | 120.0us | 6.0 (+0.4) | 100 (0) | ref |
+| junco-trace | 120ns/590ns | 140ns/310ns | - | - | 324.2us | 168.7us | 5.3 (+0.4) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/118-deep-intersect-1000.wl
@@ -462,8 +462,8 @@ jpe shapes deep-not-1000: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/80ns | 80ns/190ns | - | - | 121.5us | 62.0us | 5.3 (+0.3) | 100 (0) | ref |
-| junco-trace | 120ns/550ns | 140ns/270ns | - | - | 326.5us | 61.9us | 4.7 (+0.4) | 100 (0) | = |
+| tldr | 50ns/80ns | 100ns/240ns | - | - | 123.5us | 79.9us | 5.4 (+0.3) | 100 (0) | ref |
+| junco-trace | 120ns/520ns | 140ns/290ns | - | - | 325.1us | 62.2us | 4.6 (+0.6) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/119-deep-not-1000.wl
@@ -476,10 +476,10 @@ jpe cache_ab count: 4000 checks, 17 cycling binding keys, growing history
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 80ns/100ns | - | 150ns/180ns | 619.0us | 33.5us | 5.9 (+0.5) | 4000 (0) | ref |
-| junco-trace | 130ns/490ns | 18.3us/36.1us | - | 18.4us/36.3us | 73.68ms | 32.2us | 5.2 (+0.7) | 4000 (0) | = |
-| junco-validator | - | - | - | 18.5us/46.0us | 74.39ms | 34.1us | 5.2 (+0.6) | 4000 (0) | = |
-| junco-validator-nocache | - | - | - | 18.4us/64.5us | 75.37ms | 34.2us | 5.2 (+0.6) | 4000 (0) | = |
+| tldr | 70ns/90ns | 100ns/120ns | - | 160ns/210ns | 659.6us | 32.0us | 6.0 (+0.3) | 4000 (0) | ref |
+| junco-trace | 130ns/610ns | 18.8us/35.8us | - | 19.0us/35.9us | 74.57ms | 31.3us | 5.2 (+0.7) | 4000 (0) | = |
+| junco-validator | - | - | - | 18.3us/46.8us | 74.89ms | 51.0us | 5.2 (+0.6) | 4000 (0) | = |
+| junco-validator-nocache | - | - | - | 18.1us/35.1us | 73.00ms | 36.2us | 5.1 (+0.7) | 4000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/12-count-k17-n4000.wl
@@ -494,8 +494,8 @@ jpe shapes deep-star-1000: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/80ns | 80ns/180ns | - | - | 124.0us | 60.9us | 5.3 (+0.3) | 100 (0) | ref |
-| junco-trace | 120ns/600ns | 140ns/290ns | - | - | 326.1us | 54.0us | 4.6 (+0.6) | 100 (0) | = |
+| tldr | 60ns/80ns | 90ns/250ns | - | - | 124.5us | 85.6us | 5.4 (+0.3) | 100 (0) | ref |
+| junco-trace | 120ns/610ns | 140ns/300ns | - | - | 338.0us | 57.2us | 4.7 (+0.6) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/120-deep-star-1000.wl
@@ -508,8 +508,8 @@ jpe 05-compile-hog: 1 rules, Inter of 512 stars, 1000 commits, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/160ns | 80ns/210ns | - | - | 110.2us | 3.82ms | 5.1 (+0.8) | 100 (0) | ref |
-| junco-trace | 140ns/620ns | 3.32ms/3.82ms | - | - | 334.20ms | 3.51ms | 5.0 (+1.5) | 100 (0) err=100 | **DIFFERS** |
+| tldr | 100ns/150ns | 90ns/290ns | - | - | 113.4us | 4.52ms | 5.3 (+0.8) | 100 (0) | ref |
+| junco-trace | 130ns/570ns | 3.30ms/3.89ms | - | - | 332.15ms | 3.49ms | 5.0 (+1.4) | 100 (0) err=100 | **DIFFERS** |
 
 ```sh
 target/release/bench run target/bench/121-compile-hog-k512-n1.wl
@@ -522,7 +522,7 @@ jpe 05-compile-hog: 1 rules, Inter of 2048 stars, 1000 commits, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/210ns | 80ns/220ns | - | - | 138.5us | 27.66ms | 10.6 (+4.7) | 100 (0) | ref |
+| tldr | 160ns/260ns | 90ns/210ns | - | - | 180.4us | 28.76ms | 10.7 (+4.7) | 100 (0) | ref |
 | junco-trace | skipped: `compile: Runtime(GraphBudget { limit: 102400 })` |||||||||
 
 ```sh
@@ -536,7 +536,7 @@ jpe 05-compile-hog: 150 rules, Inter of 2048 stars, 1000 commits, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/740ns | 110ns/520ns | - | - | 183.2us | 37.11ms | 115.9 (+4.5) | 100 (0) | ref |
+| tldr | 160ns/770ns | 150ns/390ns | - | - | 230.1us | 40.57ms | 116.1 (+4.6) | 100 (0) | ref |
 | junco-trace | skipped: `compile: Runtime(GraphBudget { limit: 102400 })` |||||||||
 
 ```sh
@@ -550,8 +550,8 @@ jpe 08-state-cache-hog: 1 rules, Concat of 1 (res0|res1)*, 1000 commits, 100 dec
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/80ns | 80ns/170ns | - | - | 72.0us | 28.0us | 4.3 (+0.2) | 100 (0) | ref |
-| junco-trace | 120ns/480ns | 140ns/330ns | - | - | 161.7us | 32.8us | 3.8 (+0.5) | 100 (0) | = |
+| tldr | 50ns/80ns | 90ns/280ns | - | - | 73.0us | 30.9us | 4.5 (+0.2) | 100 (0) | ref |
+| junco-trace | 120ns/440ns | 150ns/300ns | - | - | 158.3us | 27.9us | 3.8 (+0.5) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/124-state-cache-r1-n1.wl
@@ -565,7 +565,7 @@ jpe 08-state-cache-hog: 1 rules, Concat of 20000 (res0|res1)*, 1000 commits, 100
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
 | tldr | skipped: `rule load: TooBig` |||||||||
-| junco-trace | 120ns/280ns | 8.76ms/9.25ms | - | - | 878.28ms | 18.45ms | 52.1 (+7.4) | 100 (0) err=100 | ref |
+| junco-trace | 120ns/270ns | 8.71ms/8.80ms | - | - | 872.80ms | 17.21ms | 52.2 (+7.4) | 100 (0) err=100 | ref |
 
 ```sh
 target/release/bench run target/bench/125-state-cache-r20000-n1.wl
@@ -579,7 +579,7 @@ jpe 08-state-cache-hog: 16 rules, Concat of 20000 (res0|res1)*, 1000 commits, 10
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
 | tldr | skipped: `rule load: TooBig` |||||||||
-| junco-trace | 120ns/450ns | 8.74ms/8.82ms | - | - | 874.40ms | 262.14ms | 252.6 (+9.4) | 100 (0) err=100 | ref |
+| junco-trace | 120ns/430ns | 8.76ms/8.85ms | - | - | 875.53ms | 258.12ms | 252.6 (+9.3) | 100 (0) err=100 | ref |
 
 ```sh
 target/release/bench run target/bench/126-state-cache-r20000-n16.wl
@@ -592,8 +592,8 @@ jpe cliffs union_rule: 300 classes, 4000 commits, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/110ns | 80ns/170ns | - | - | 361.4us | 1.10ms | 6.1 (+0.5) | 100 (100) | ref |
-| junco-trace | 130ns/600ns | 160ns/320ns | - | - | 632.6us | 5.51ms | 5.6 (+0.9) | 100 (100) | = |
+| tldr | 80ns/220ns | 100ns/270ns | - | - | 370.8us | 1.20ms | 6.3 (+0.5) | 100 (100) | ref |
+| junco-trace | 120ns/530ns | 150ns/340ns | - | - | 594.6us | 5.37ms | 5.6 (+1.0) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/127-cliff-union-k300.wl
@@ -606,8 +606,8 @@ jpe cliffs union_rule: 1024 classes, 4000 commits, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/130ns | 80ns/270ns | - | - | 402.3us | 10.28ms | 7.7 (+1.8) | 100 (100) | ref |
-| junco-trace | 130ns/600ns | 30.86ms/31.45ms | - | - | 3088.32ms | 31.87ms | 6.7 (+2.0) | 100 (0) err=100 | **DIFFERS** |
+| tldr | 90ns/120ns | 100ns/360ns | - | - | 359.1us | 11.85ms | 7.7 (+1.7) | 100 (100) | ref |
+| junco-trace | 120ns/510ns | 30.68ms/30.87ms | - | - | 3069.71ms | 32.10ms | 6.8 (+2.0) | 100 (0) err=100 | **DIFFERS** |
 
 ```sh
 target/release/bench run target/bench/128-cliff-union-k1024.wl
@@ -620,8 +620,8 @@ jpe cliffs conjunct_rule: And of 9, 4000 commits, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/100ns | 80ns/910ns | - | - | 229.6us | 31.8us | 5.8 (+0.3) | 100 (0) | ref |
-| junco-trace | 120ns/590ns | 140ns/290ns | - | - | 566.0us | 27.0us | 5.2 (+0.7) | 100 (0) | = |
+| tldr | 50ns/100ns | 90ns/180ns | - | - | 251.4us | 34.2us | 5.9 (+0.3) | 100 (0) | ref |
+| junco-trace | 120ns/580ns | 140ns/320ns | - | - | 568.8us | 21.2us | 5.2 (+0.7) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/129-cliff-conjunct-n9.wl
@@ -634,10 +634,10 @@ jpe cache_ab count: 4000 checks, 32 cycling binding keys, growing history
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/140ns | 80ns/150ns | - | 150ns/290ns | 617.8us | 25.6us | 5.9 (+0.4) | 4000 (0) | ref |
-| junco-trace | 140ns/650ns | 18.0us/34.5us | - | 18.1us/34.7us | 71.24ms | 35.6us | 5.2 (+0.7) | 4000 (0) | = |
-| junco-validator | - | - | - | 17.6us/34.9us | 71.52ms | 40.4us | 5.1 (+0.7) | 4000 (0) | = |
-| junco-validator-nocache | - | - | - | 17.6us/37.1us | 70.72ms | 32.0us | 5.2 (+0.7) | 4000 (0) | = |
+| tldr | 70ns/80ns | 100ns/120ns | - | 160ns/190ns | 657.9us | 27.0us | 6.0 (+0.4) | 4000 (0) | ref |
+| junco-trace | 120ns/690ns | 18.1us/34.2us | - | 18.2us/34.4us | 70.97ms | 37.7us | 5.2 (+0.7) | 4000 (0) | = |
+| junco-validator | - | - | - | 18.3us/36.1us | 73.84ms | 31.7us | 5.2 (+0.6) | 4000 (0) | = |
+| junco-validator-nocache | - | - | - | 17.5us/55.3us | 71.06ms | 44.5us | 5.2 (+0.6) | 4000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/13-count-k32-n4000.wl
@@ -652,8 +652,8 @@ jpe cliffs conjunct_rule: And of 32, 4000 commits, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/130ns | 80ns/200ns | - | - | 332.9us | 46.2us | 5.8 (+0.3) | 100 (0) | ref |
-| junco-trace | 120ns/450ns | 140ns/290ns | - | - | 547.6us | 37.6us | 5.3 (+0.8) | 100 (0) | = |
+| tldr | 90ns/120ns | 90ns/210ns | - | - | 352.5us | 56.0us | 6.0 (+0.3) | 100 (0) | ref |
+| junco-trace | 120ns/440ns | 140ns/300ns | - | - | 543.5us | 35.0us | 5.4 (+0.6) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/130-cliff-conjunct-n32.wl
@@ -666,8 +666,8 @@ jpe cliffs graph_exhaustion: width 64, 20000 checks
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/190ns | 80ns/170ns | - | 170ns/360ns | 4.12ms | 185.1us | 14.4 (+1.1) | 20000 (0) | ref |
-| junco-trace | 120ns/580ns | 170ns/190ns | - | 280ns/750ns | 5.95ms | 116.3us | 13.4 (+2.7) | 20000 (0) | = |
+| tldr | 80ns/110ns | 100ns/140ns | - | 180ns/250ns | 3.73ms | 203.5us | 14.5 (+1.1) | 20000 (0) | ref |
+| junco-trace | 120ns/500ns | 170ns/340ns | - | 280ns/670ns | 6.07ms | 227.4us | 13.0 (+2.2) | 20000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/131-cliff-grow-w64.wl
@@ -680,8 +680,8 @@ jpe cliffs graph_exhaustion: width 1024, 20000 checks
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/240ns | 80ns/170ns | - | 180ns/400ns | 4.70ms | 18.78ms | 16.2 (+2.7) | 20000 (0) | ref |
-| junco-trace | 120ns/470ns | 170ns/200ns | - | 290ns/640ns | 6.03ms | 16.85ms | 14.1 (+3.2) | 20000 (0) | = |
+| tldr | 130ns/150ns | 100ns/170ns | - | 230ns/310ns | 4.86ms | 20.01ms | 16.4 (+2.7) | 20000 (0) | ref |
+| junco-trace | 120ns/470ns | 170ns/210ns | - | 290ns/650ns | 6.16ms | 16.51ms | 14.3 (+3.2) | 20000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/132-cliff-grow-w1024.wl
@@ -694,8 +694,8 @@ jpe E7 append-all: 280 rounds, deny if one of the newest four own-key events has
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/270ns | 80ns/150ns | - | - | 1.93ms | 56.5us | 12.2 (+0.7) | 10640 (3618) | ref |
-| junco-trace | 110ns/700ns | 108.8us/255.0us | - | - | 1188.07ms | 197.9us | 10.3 (+0.7) | 10640 (3618) | = |
+| tldr | 110ns/280ns | 90ns/150ns | - | - | 2.04ms | 63.2us | 12.3 (+0.5) | 10640 (3618) | ref |
+| junco-trace | 110ns/720ns | 106.1us/249.1us | - | - | 1159.33ms | 205.6us | 10.3 (+0.8) | 10640 (3618) | = |
 
 ```sh
 target/release/bench run target/bench/133-e7-append-all.wl
@@ -708,8 +708,8 @@ jpe E7 append7: 280 rounds, deny if one of the newest four own-key events has n=
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/210ns | 90ns/120ns | - | - | 1.20ms | 52.4us | 8.3 (+0.4) | 1960 (1402) | ref |
-| junco-trace | 110ns/640ns | 2.1us/245.1us | - | - | 75.09ms | 201.7us | 7.5 (+0.9) | 1960 (1402) | = |
+| tldr | 110ns/220ns | 100ns/150ns | - | - | 1.16ms | 67.3us | 8.4 (+0.4) | 1960 (1402) | ref |
+| junco-trace | 110ns/660ns | 2.7us/242.6us | - | - | 76.40ms | 186.3us | 7.4 (+0.8) | 1960 (1402) | = |
 
 ```sh
 target/release/bench run target/bench/134-e7-append7.wl
@@ -722,8 +722,8 @@ jpe E7 append1: 280 rounds, deny if one of the newest four own-key events has n=
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/210ns | 90ns/150ns | - | - | 1.03ms | 47.3us | 7.3 (+0.3) | 280 (0) | ref |
-| junco-trace | 110ns/540ns | 129.8us/251.4us | - | - | 37.12ms | 203.2us | 7.0 (+1.0) | 280 (0) | = |
+| tldr | 130ns/260ns | 110ns/220ns | - | - | 1.12ms | 66.8us | 7.7 (+0.3) | 280 (0) | ref |
+| junco-trace | 110ns/610ns | 128.9us/250.0us | - | - | 36.94ms | 189.2us | 7.0 (+0.9) | 280 (0) | = |
 
 ```sh
 target/release/bench run target/bench/135-e7-append1.wl
@@ -736,8 +736,8 @@ jpe E7 snapshot: 280 rounds, deny if one of the newest four own-key events has n
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/220ns | 80ns/110ns | - | - | 1.22ms | 47.5us | 8.4 (+0.5) | 2240 (0) | ref |
-| junco-trace | 110ns/650ns | 150ns/237.3us | - | - | 37.98ms | 192.5us | 7.6 (+1.0) | 2240 (0) | = |
+| tldr | 110ns/210ns | 90ns/130ns | - | - | 1.15ms | 62.9us | 8.6 (+0.4) | 2240 (0) | ref |
+| junco-trace | 110ns/520ns | 140ns/235.8us | - | - | 38.33ms | 187.3us | 7.6 (+1.0) | 2240 (0) | = |
 
 ```sh
 target/release/bench run target/bench/136-e7-snapshot.wl
@@ -750,8 +750,8 @@ jpe VR-37 cliff: 2000 reads over 1 keys, 201 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/120ns | 80ns/180ns | - | - | 210.3us | 15.1us | 4.9 (+0.4) | 201 (201) | ref |
-| junco-trace | 110ns/510ns | 150ns/200ns | - | - | 291.5us | 41.9us | 4.2 (+0.6) | 201 (201) | = |
+| tldr | 90ns/110ns | 100ns/190ns | - | - | 217.4us | 29.6us | 5.2 (+0.3) | 201 (201) | ref |
+| junco-trace | 120ns/460ns | 150ns/200ns | - | - | 295.2us | 31.0us | 4.3 (+0.3) | 201 (201) | = |
 
 ```sh
 target/release/bench run target/bench/137-cache-cliff-L2000-k1.wl
@@ -764,8 +764,8 @@ jpe VR-37 cliff: 2000 reads over 16 keys, 3216 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/160ns | 100ns/120ns | - | - | 539.9us | 14.6us | 6.4 (+0.4) | 3216 (3216) | ref |
-| junco-trace | 110ns/540ns | 160ns/190ns | - | - | 803.9us | 42.0us | 5.4 (+0.5) | 3216 (3216) | = |
+| tldr | 110ns/170ns | 120ns/150ns | - | - | 622.7us | 29.6us | 6.6 (+0.3) | 3216 (3216) | ref |
+| junco-trace | 120ns/600ns | 160ns/200ns | - | - | 827.2us | 34.0us | 5.4 (+0.5) | 3216 (3216) | = |
 
 ```sh
 target/release/bench run target/bench/138-cache-cliff-L2000-k16.wl
@@ -778,8 +778,8 @@ jpe VR-37 cliff: 2000 reads over 17 keys, 3417 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/170ns | 100ns/110ns | - | - | 547.6us | 27.1us | 6.4 (+0.2) | 3417 (3417) | ref |
-| junco-trace | 120ns/600ns | 290ns/380ns | - | - | 1.28ms | 39.0us | 5.5 (+0.3) | 3417 (3417) | = |
+| tldr | 110ns/170ns | 120ns/160ns | - | - | 652.1us | 28.1us | 6.5 (+0.3) | 3417 (3417) | ref |
+| junco-trace | 230ns/950ns | 290ns/690ns | - | - | 1.59ms | 61.2us | 5.5 (+0.4) | 3417 (3417) | = |
 
 ```sh
 target/release/bench run target/bench/139-cache-cliff-L2000-k17.wl
@@ -792,8 +792,8 @@ jpe cache_ab witness 32000: keys=1 gap_from_end=0, 40 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/70ns | 90ns/820ns | - | - | 1.33ms | 14.5us | 19.6 (+0.5) | 40 (40) | ref |
-| junco-trace | 110ns/600ns | 160ns/6.7us | - | - | 4.62ms | 70.6us | 18.8 (+3.2) | 40 (40) | = |
+| tldr | 40ns/70ns | 110ns/980ns | - | - | 1.35ms | 22.9us | 19.8 (+0.5) | 40 (40) | ref |
+| junco-trace | 110ns/610ns | 150ns/10.1us | - | - | 4.19ms | 48.3us | 18.8 (+3.1) | 40 (40) | = |
 
 ```sh
 target/release/bench run target/bench/14-witness-k1-g0.wl
@@ -806,8 +806,8 @@ jpe VR-37 cliff: 2000 reads over 24 keys, 4824 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/190ns | 100ns/120ns | - | - | 706.8us | 26.3us | 7.2 (+0.3) | 4824 (4824) | ref |
-| junco-trace | 120ns/540ns | 340ns/430ns | - | - | 1.85ms | 31.9us | 5.9 (+0.2) | 4824 (4824) | = |
+| tldr | 110ns/220ns | 140ns/180ns | - | - | 914.9us | 37.2us | 7.3 (+0.3) | 4824 (4824) | ref |
+| junco-trace | 120ns/540ns | 330ns/420ns | - | - | 1.82ms | 33.4us | 6.0 (+0.3) | 4824 (4824) | = |
 
 ```sh
 target/release/bench run target/bench/140-cache-cliff-L2000-k24.wl
@@ -820,8 +820,8 @@ jpe VR-37 cliff: 20000 reads over 1 keys, 201 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/180ns | 80ns/130ns | - | - | 1.98ms | 24.4us | 13.8 (+0.5) | 201 (201) | ref |
-| junco-trace | 120ns/580ns | 290ns/400ns | - | - | 2.77ms | 32.3us | 13.0 (+2.2) | 201 (201) | = |
+| tldr | 100ns/260ns | 100ns/130ns | - | - | 2.53ms | 34.2us | 13.9 (+0.4) | 201 (201) | ref |
+| junco-trace | 120ns/530ns | 150ns/190ns | - | - | 2.65ms | 31.4us | 13.1 (+2.0) | 201 (201) | = |
 
 ```sh
 target/release/bench run target/bench/141-cache-cliff-L20000-k1.wl
@@ -834,8 +834,8 @@ jpe VR-37 cliff: 20000 reads over 16 keys, 3216 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/150ns | 100ns/120ns | - | - | 2.48ms | 25.2us | 15.3 (+0.4) | 3216 (3216) | ref |
-| junco-trace | 110ns/610ns | 160ns/190ns | - | - | 3.12ms | 54.3us | 14.3 (+2.2) | 3216 (3216) | = |
+| tldr | 110ns/190ns | 120ns/150ns | - | - | 2.63ms | 36.0us | 15.4 (+0.3) | 3216 (3216) | ref |
+| junco-trace | 110ns/550ns | 160ns/190ns | - | - | 3.08ms | 51.3us | 14.3 (+2.3) | 3216 (3216) | = |
 
 ```sh
 target/release/bench run target/bench/142-cache-cliff-L20000-k16.wl
@@ -848,8 +848,8 @@ jpe VR-37 cliff: 20000 reads over 17 keys, 3417 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/140ns | 100ns/120ns | - | - | 2.52ms | 17.9us | 15.4 (+0.4) | 3417 (3417) | ref |
-| junco-trace | 120ns/650ns | 280ns/360ns | - | - | 3.69ms | 50.5us | 14.3 (+2.1) | 3417 (3417) | = |
+| tldr | 110ns/180ns | 120ns/150ns | - | - | 2.64ms | 34.8us | 15.5 (+0.5) | 3417 (3417) | ref |
+| junco-trace | 110ns/510ns | 290ns/370ns | - | - | 3.52ms | 49.9us | 13.9 (+1.8) | 3417 (3417) | = |
 
 ```sh
 target/release/bench run target/bench/143-cache-cliff-L20000-k17.wl
@@ -862,8 +862,8 @@ jpe VR-37 cliff: 20000 reads over 24 keys, 4824 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/170ns | 100ns/120ns | - | - | 2.73ms | 15.5us | 16.1 (+0.6) | 4824 (4824) | ref |
-| junco-trace | 110ns/490ns | 320ns/410ns | - | - | 4.04ms | 48.5us | 14.8 (+2.1) | 4824 (4824) | = |
+| tldr | 110ns/190ns | 130ns/160ns | - | - | 2.88ms | 35.5us | 16.2 (+0.4) | 4824 (4824) | ref |
+| junco-trace | 110ns/530ns | 320ns/410ns | - | - | 4.15ms | 52.1us | 14.8 (+2.1) | 4824 (4824) | = |
 
 ```sh
 target/release/bench run target/bench/144-cache-cliff-L20000-k24.wl
@@ -876,8 +876,8 @@ jpe VR-37 ab: 8000 granted edit checks over 1 keys
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 80ns/100ns | - | 150ns/190ns | 1.23ms | 14.5us | 7.8 (+0.5) | 8000 (0) | ref |
-| junco-trace | 110ns/620ns | 160ns/190ns | - | 270ns/790ns | 2.33ms | 44.4us | 7.2 (+1.0) | 8000 (0) | = |
+| tldr | 70ns/80ns | 100ns/120ns | - | 170ns/200ns | 1.35ms | 34.1us | 8.1 (+0.5) | 8000 (0) | ref |
+| junco-trace | 110ns/600ns | 160ns/190ns | - | 270ns/780ns | 2.35ms | 49.1us | 7.2 (+1.0) | 8000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/145-cache-ab-n8000-k1.wl
@@ -890,8 +890,8 @@ jpe VR-37 ab: 8000 granted edit checks over 17 keys
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/170ns | 80ns/170ns | - | 160ns/340ns | 1.61ms | 29.3us | 8.0 (+0.6) | 8000 (0) | ref |
-| junco-trace | 130ns/700ns | 38.1us/75.3us | - | 38.3us/75.5us | 306.18ms | 46.2us | 7.2 (+1.0) | 8000 (0) | = |
+| tldr | 70ns/80ns | 100ns/120ns | - | 170ns/200ns | 1.38ms | 24.5us | 8.1 (+0.5) | 8000 (0) | ref |
+| junco-trace | 130ns/710ns | 36.0us/70.7us | - | 36.1us/70.8us | 288.68ms | 59.2us | 7.2 (+1.1) | 8000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/146-cache-ab-n8000-k17.wl
@@ -904,8 +904,8 @@ junco dogwood_examples access_not_revoked_since_grant: 4 events x256, verdicts A
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/470ns | 110ns/170ns | - | - | 334.6us | 28.4us | 5.8 (+0.4) | 512 (256) | ref |
-| junco-trace | 200ns/850ns | 310ns/400ns | - | - | 676.5us | 90.8us | 5.5 (+0.5) | 512 (256) | = |
+| tldr | 90ns/490ns | 140ns/200ns | - | - | 370.2us | 46.9us | 6.0 (+0.3) | 512 (256) | ref |
+| junco-trace | 200ns/690ns | 330ns/420ns | - | - | 679.4us | 85.0us | 5.6 (+0.6) | 512 (256) | = |
 
 ```sh
 target/release/bench run target/bench/147-dogwood-access_not_revoked_since_grant.wl
@@ -918,8 +918,8 @@ junco dogwood_examples alert_heartbeat_and_login_rate: 12 events x256, verdicts 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/150ns | 140ns/280ns | - | - | 468.9us | 8.5us | 7.3 (+0.3) | 1536 (1536) | ref |
-| junco-trace | 190ns/700ns | 320ns/840ns | - | - | 1.20ms | 29.0us | 7.1 (+0.6) | 1536 (1536) | = |
+| tldr | 60ns/150ns | 170ns/370ns | - | - | 566.3us | 21.5us | 7.7 (+0.4) | 1536 (1536) | ref |
+| junco-trace | 190ns/730ns | 310ns/830ns | - | - | 1.20ms | 37.4us | 7.3 (+0.9) | 1536 (1536) | = |
 
 ```sh
 target/release/bench run target/bench/148-dogwood-alert_heartbeat_and_login_rate.wl
@@ -932,8 +932,8 @@ junco dogwood_examples alert_login_in_last_hour: 3 events x256, verdicts DAD per
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/440ns | 110ns/180ns | - | - | 337.0us | 45.4us | 5.7 (+0.4) | 768 (512) | ref |
-| junco-trace | 370ns/1.2us | 610ns/3.5us | - | - | 1.17ms | 100.5us | 5.3 (+0.5) | 768 (512) | = |
+| tldr | 120ns/450ns | 130ns/200ns | - | - | 361.5us | 46.2us | 5.7 (+0.3) | 768 (512) | ref |
+| junco-trace | 260ns/1.1us | 400ns/2.9us | - | - | 949.6us | 182.4us | 5.3 (+0.5) | 768 (512) | = |
 
 ```sh
 target/release/bench run target/bench/149-dogwood-alert_login_in_last_hour.wl
@@ -946,8 +946,8 @@ jpe cache_ab witness 32000: keys=1 gap_from_end=16, 40 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/120ns | 80ns/2.4us | - | - | 1.48ms | 15.5us | 19.5 (+0.5) | 40 (40) | ref |
-| junco-trace | 110ns/630ns | 150ns/9.3us | - | - | 4.70ms | 47.8us | 18.7 (+3.1) | 40 (40) | = |
+| tldr | 50ns/130ns | 100ns/1.6us | - | - | 1.88ms | 30.5us | 19.8 (+0.5) | 40 (40) | ref |
+| junco-trace | 110ns/600ns | 150ns/10.0us | - | - | 4.11ms | 52.6us | 18.8 (+3.2) | 40 (40) | = |
 
 ```sh
 target/release/bench run target/bench/15-witness-k1-g16.wl
@@ -960,8 +960,8 @@ junco dogwood_examples alert_some_login: 4 events x256, verdicts DADD per copy
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/420ns | 110ns/180ns | - | - | 426.2us | 29.0us | 6.2 (+0.4) | 1024 (768) | ref |
-| junco-trace | 220ns/1.1us | 450ns/2.0us | - | - | 1.26ms | 103.9us | 6.0 (+0.6) | 1024 (768) | = |
+| tldr | 120ns/440ns | 130ns/210ns | - | - | 466.4us | 39.5us | 6.4 (+0.3) | 1024 (768) | ref |
+| junco-trace | 190ns/720ns | 330ns/1.3us | - | - | 866.3us | 111.6us | 5.9 (+0.6) | 1024 (768) | = |
 
 ```sh
 target/release/bench run target/bench/150-dogwood-alert_some_login.wl
@@ -974,8 +974,8 @@ junco dogwood_examples call_temporal_aggregation_macro_count: 10 events x256, ve
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/330ns | 120ns/180ns | - | - | 769.3us | 28.8us | 8.9 (+0.3) | 1280 (512) | ref |
-| junco-trace | 190ns/680ns | 330ns/780ns | - | - | 1.73ms | 102.0us | 8.8 (+0.9) | 1280 (512) | = |
+| tldr | 120ns/380ns | 150ns/220ns | - | - | 873.7us | 37.8us | 9.0 (+0.3) | 1280 (512) | ref |
+| junco-trace | 190ns/740ns | 340ns/750ns | - | - | 1.66ms | 98.0us | 8.7 (+0.9) | 1280 (512) | = |
 
 ```sh
 target/release/bench run target/bench/151-dogwood-call_temporal_aggregation_macro_count.wl
@@ -988,8 +988,8 @@ junco dogwood_examples call_temporal_condition_macro_once: 4 events x256, verdic
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/520ns | 130ns/210ns | - | - | 414.2us | 41.3us | 6.1 (+0.4) | 768 (512) | ref |
-| junco-trace | 210ns/700ns | 370ns/18.7us | - | - | 3.19ms | 133.3us | 5.9 (+0.6) | 768 (512) | = |
+| tldr | 100ns/520ns | 160ns/240ns | - | - | 450.7us | 33.1us | 6.3 (+0.3) | 768 (512) | ref |
+| junco-trace | 200ns/740ns | 370ns/18.4us | - | - | 3.18ms | 81.2us | 6.0 (+0.7) | 768 (512) | = |
 
 ```sh
 target/release/bench run target/bench/152-dogwood-call_temporal_condition_macro_once.wl
@@ -1002,8 +1002,8 @@ junco dogwood_examples call_temporal_condition_macros_composed: 7 events x256, v
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/470ns | 140ns/220ns | - | - | 729.9us | 69.6us | 7.6 (+0.3) | 1280 (1024) | ref |
-| junco-trace | 200ns/740ns | 410ns/29.2us | - | - | 8.90ms | 192.9us | 7.7 (+0.9) | 1280 (1024) | = |
+| tldr | 120ns/540ns | 160ns/370ns | - | - | 822.1us | 65.7us | 7.9 (+0.3) | 1280 (1024) | ref |
+| junco-trace | 200ns/720ns | 420ns/30.0us | - | - | 9.14ms | 185.0us | 7.7 (+0.8) | 1280 (1024) | = |
 
 ```sh
 target/release/bench run target/bench/153-dogwood-call_temporal_condition_macros_composed.wl
@@ -1016,8 +1016,8 @@ junco dogwood_examples deny_overrides_sell_not_amzn: 3 events x256, verdicts ADD
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/70ns | 110ns/170ns | - | - | 127.7us | 6.1us | 4.8 (+0.2) | 768 (512) | ref |
-| junco-trace | 180ns/740ns | 250ns/510ns | - | - | 380.1us | 19.1us | 4.4 (+0.5) | 768 (512) | = |
+| tldr | 40ns/60ns | 130ns/180ns | - | - | 142.0us | 20.2us | 5.1 (+0.2) | 768 (512) | ref |
+| junco-trace | 190ns/860ns | 260ns/510ns | - | - | 395.3us | 17.9us | 4.5 (+0.5) | 768 (512) | = |
 
 ```sh
 target/release/bench run target/bench/154-dogwood-deny_overrides_sell_not_amzn.wl
@@ -1030,8 +1030,8 @@ junco dogwood_examples heartbeat_scope_alias: 3 events x256, verdicts DAD per co
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 180ns/620ns | 170ns/270ns | - | - | 508.3us | 31.0us | 6.4 (+0.4) | 768 (512) | ref |
-| junco-trace | 280ns/810ns | 440ns/14.8us | - | - | 2.79ms | 84.0us | 5.9 (+0.5) | 768 (512) | = |
+| tldr | 140ns/650ns | 190ns/350ns | - | - | 509.9us | 50.0us | 6.5 (+0.3) | 768 (512) | ref |
+| junco-trace | 280ns/710ns | 440ns/14.8us | - | - | 2.75ms | 73.5us | 5.9 (+0.5) | 768 (512) | = |
 
 ```sh
 target/release/bench run target/bench/155-dogwood-heartbeat_scope_alias.wl
@@ -1044,8 +1044,8 @@ junco dogwood_examples login_attempt_custom_kind: 3 events x256, verdicts DAD pe
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 150ns/520ns | 140ns/210ns | - | - | 410.9us | 25.1us | 6.0 (+0.4) | 768 (512) | ref |
-| junco-trace | 230ns/760ns | 440ns/13.0us | - | - | 2.44ms | 66.8us | 5.6 (+0.5) | 768 (512) | = |
+| tldr | 120ns/550ns | 170ns/250ns | - | - | 432.3us | 42.1us | 6.2 (+0.3) | 768 (512) | ref |
+| junco-trace | 240ns/740ns | 470ns/13.7us | - | - | 2.60ms | 61.9us | 5.7 (+0.6) | 768 (512) | = |
 
 ```sh
 target/release/bench run target/bench/156-dogwood-login_attempt_custom_kind.wl
@@ -1058,8 +1058,8 @@ junco dogwood_examples permit_read_anyone: 3 events x256, verdicts DAA per copy
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/70ns | 70ns/110ns | - | - | 90.4us | 6.2us | 4.8 (+0.2) | 768 (256) | ref |
-| junco-trace | 170ns/680ns | 250ns/650ns | - | - | 389.9us | 18.5us | 4.2 (+0.5) | 768 (256) | = |
+| tldr | 40ns/60ns | 80ns/120ns | - | - | 97.4us | 9.5us | 5.0 (+0.3) | 768 (256) | ref |
+| junco-trace | 170ns/640ns | 260ns/590ns | - | - | 379.2us | 9.9us | 4.3 (+0.5) | 768 (256) | = |
 
 ```sh
 target/release/bench run target/bench/157-dogwood-permit_read_anyone.wl
@@ -1072,8 +1072,8 @@ junco dogwood_examples read_after_login: 4 events x256, verdicts DAD per copy
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/390ns | 100ns/160ns | - | - | 328.8us | 23.8us | 5.9 (+0.3) | 768 (512) | ref |
-| junco-trace | 170ns/690ns | 290ns/540ns | - | - | 651.9us | 59.3us | 5.0 (+0.6) | 768 (512) | = |
+| tldr | 100ns/430ns | 120ns/180ns | - | - | 375.4us | 38.6us | 5.8 (+0.2) | 768 (512) | ref |
+| junco-trace | 170ns/670ns | 300ns/560ns | - | - | 665.3us | 57.0us | 5.0 (+0.6) | 768 (512) | = |
 
 ```sh
 target/release/bench run target/bench/158-dogwood-read_after_login.wl
@@ -1086,8 +1086,8 @@ junco dogwood_examples read_after_login_success: 4 events x256, verdicts AD per 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/420ns | 100ns/160ns | - | - | 298.1us | 23.0us | 6.0 (+0.4) | 512 (256) | ref |
-| junco-trace | 230ns/780ns | 600ns/18.2us | - | - | 3.07ms | 57.2us | 5.7 (+0.6) | 512 (256) | = |
+| tldr | 110ns/430ns | 120ns/360ns | - | - | 332.6us | 34.4us | 6.3 (+0.2) | 512 (256) | ref |
+| junco-trace | 230ns/790ns | 570ns/19.3us | - | - | 3.26ms | 53.5us | 5.7 (+0.5) | 512 (256) | = |
 
 ```sh
 target/release/bench run target/bench/159-dogwood-read_after_login_success.wl
@@ -1100,8 +1100,8 @@ jpe cache_ab witness 32000: keys=1 gap_from_end=256, 40 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/70ns | 90ns/820ns | - | - | 1.31ms | 16.4us | 19.7 (+0.5) | 40 (40) | ref |
-| junco-trace | 110ns/630ns | 140ns/9.7us | - | - | 4.21ms | 36.5us | 18.8 (+3.2) | 40 (40) | = |
+| tldr | 40ns/130ns | 100ns/1.1us | - | - | 1.42ms | 26.8us | 19.7 (+0.5) | 40 (40) | ref |
+| junco-trace | 110ns/620ns | 140ns/11.1us | - | - | 4.15ms | 57.2us | 18.8 (+3.2) | 40 (40) | = |
 
 ```sh
 target/release/bench run target/bench/16-witness-k1-g256.wl
@@ -1114,8 +1114,8 @@ junco dogwood_examples read_heartbeat_since_login_30s: 7 events x256, verdicts D
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/90ns | 110ns/170ns | - | - | 317.8us | 7.2us | 6.7 (+0.3) | 1792 (1792) | ref |
-| junco-trace | 190ns/710ns | 230ns/470ns | - | - | 875.4us | 31.4us | 6.4 (+0.5) | 1792 (1792) | = |
+| tldr | 60ns/130ns | 130ns/490ns | - | - | 370.5us | 22.7us | 6.9 (+0.3) | 1792 (1792) | ref |
+| junco-trace | 190ns/590ns | 240ns/470ns | - | - | 881.7us | 31.2us | 6.4 (+0.6) | 1792 (1792) | = |
 
 ```sh
 target/release/bench run target/bench/160-dogwood-read_heartbeat_since_login_30s.wl
@@ -1128,8 +1128,8 @@ junco dogwood_examples read_login_not_logout: 5 events x256, verdicts DADD per c
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/390ns | 110ns/180ns | - | - | 423.4us | 22.7us | 6.8 (+0.4) | 1024 (768) | ref |
-| junco-trace | 200ns/730ns | 360ns/22.8us | - | - | 3.95ms | 68.9us | 6.5 (+0.7) | 1024 (768) | = |
+| tldr | 80ns/410ns | 130ns/240ns | - | - | 463.4us | 43.6us | 6.9 (+0.3) | 1024 (768) | ref |
+| junco-trace | 210ns/720ns | 380ns/23.1us | - | - | 4.43ms | 52.0us | 6.5 (+0.7) | 1024 (768) | = |
 
 ```sh
 target/release/bench run target/bench/161-dogwood-read_login_not_logout.wl
@@ -1142,8 +1142,8 @@ junco dogwood_examples read_prev_login: 3 events x256, verdicts DAD per copy
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 260ns/800ns | 130ns/250ns | - | - | 306.4us | 17.0us | 5.1 (+0.4) | 768 (512) | ref |
-| junco-trace | 190ns/600ns | 300ns/560ns | - | - | 417.6us | 43.0us | 4.5 (+0.5) | 768 (512) | = |
+| tldr | 270ns/890ns | 170ns/310ns | - | - | 339.1us | 32.1us | 5.1 (+0.3) | 768 (512) | ref |
+| junco-trace | 200ns/690ns | 310ns/570ns | - | - | 431.2us | 34.9us | 4.6 (+0.5) | 768 (512) | = |
 
 ```sh
 target/release/bench run target/bench/162-dogwood-read_prev_login.wl
@@ -1156,8 +1156,8 @@ junco dogwood_examples read_prev_login_success: 5 events x256, verdicts DAD per 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/470ns | 140ns/210ns | - | - | 344.1us | 16.9us | 5.6 (+0.5) | 768 (512) | ref |
-| junco-trace | 200ns/840ns | 300ns/740ns | - | - | 630.5us | 39.8us | 5.2 (+0.6) | 768 (512) | = |
+| tldr | 120ns/820ns | 180ns/620ns | - | - | 413.6us | 28.9us | 5.7 (+0.3) | 768 (512) | ref |
+| junco-trace | 200ns/760ns | 310ns/660ns | - | - | 639.3us | 51.4us | 5.3 (+0.5) | 768 (512) | = |
 
 ```sh
 target/release/bench run target/bench/163-dogwood-read_prev_login_success.wl
@@ -1170,8 +1170,8 @@ junco dogwood_examples read_since_login: 5 events x256, verdicts DDDDD per copy
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/90ns | 90ns/140ns | - | - | 206.7us | 8.0us | 5.9 (+0.4) | 1280 (1280) | ref |
-| junco-trace | 190ns/720ns | 250ns/590ns | - | - | 690.4us | 18.7us | 5.6 (+0.6) | 1280 (1280) | = |
+| tldr | 60ns/90ns | 90ns/200ns | - | - | 217.5us | 15.5us | 6.0 (+0.3) | 1280 (1280) | ref |
+| junco-trace | 200ns/630ns | 250ns/590ns | - | - | 696.3us | 16.0us | 5.6 (+0.4) | 1280 (1280) | = |
 
 ```sh
 target/release/bench run target/bench/164-dogwood-read_since_login.wl
@@ -1184,8 +1184,8 @@ junco dogwood_examples submit_after_approval_injection: 5 events x256, verdicts 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/410ns | 100ns/160ns | - | - | 516.3us | 24.4us | 6.6 (+0.4) | 1280 (1024) | ref |
-| junco-trace | 190ns/730ns | 390ns/21.6us | - | - | 6.72ms | 66.8us | 6.1 (+0.5) | 1280 (1024) | = |
+| tldr | 120ns/440ns | 120ns/180ns | - | - | 542.0us | 38.0us | 6.7 (+0.3) | 1280 (1024) | ref |
+| junco-trace | 200ns/720ns | 400ns/22.9us | - | - | 7.00ms | 68.5us | 6.1 (+0.5) | 1280 (1024) | = |
 
 ```sh
 target/release/bench run target/bench/165-dogwood-submit_after_approval_injection.wl
@@ -1198,8 +1198,8 @@ junco dogwood_examples temporal_count_formerly_login: 3 events x256, verdicts DA
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/420ns | 120ns/180ns | - | - | 339.1us | 27.9us | 5.4 (+0.2) | 768 (512) | ref |
-| junco-trace | 200ns/670ns | 360ns/2.8us | - | - | 825.7us | 186.6us | 5.4 (+0.5) | 768 (512) | = |
+| tldr | 120ns/490ns | 130ns/220ns | - | - | 372.2us | 41.3us | 5.8 (+0.3) | 768 (512) | ref |
+| junco-trace | 190ns/810ns | 340ns/1.6us | - | - | 678.4us | 97.2us | 5.4 (+0.6) | 768 (512) | = |
 
 ```sh
 target/release/bench run target/bench/166-dogwood-temporal_count_formerly_login.wl
@@ -1212,8 +1212,8 @@ junco dogwood_examples temporal_login_then_read: 7 events x256, verdicts DDADD p
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/500ns | 130ns/270ns | - | - | 741.9us | 57.9us | 7.8 (+0.3) | 1280 (1024) | ref |
-| junco-trace | 200ns/710ns | 460ns/33.3us | - | - | 9.86ms | 202.9us | 7.6 (+0.8) | 1280 (1024) | = |
+| tldr | 130ns/520ns | 160ns/320ns | - | - | 830.7us | 54.3us | 7.9 (+0.4) | 1280 (1024) | ref |
+| junco-trace | 210ns/730ns | 470ns/30.0us | - | - | 9.26ms | 186.0us | 7.7 (+0.8) | 1280 (1024) | = |
 
 ```sh
 target/release/bench run target/bench/167-dogwood-temporal_login_then_read.wl
@@ -1226,8 +1226,8 @@ junco dogwood_examples temporal_once_read_recent: 3 events x256, verdicts AAD pe
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/490ns | 110ns/170ns | - | - | 341.9us | 23.3us | 5.7 (+0.4) | 768 (256) | ref |
-| junco-trace | 200ns/740ns | 350ns/13.2us | - | - | 2.34ms | 60.1us | 5.3 (+0.6) | 768 (256) | = |
+| tldr | 100ns/540ns | 140ns/200ns | - | - | 355.4us | 32.5us | 5.8 (+0.3) | 768 (256) | ref |
+| junco-trace | 200ns/910ns | 350ns/13.1us | - | - | 2.35ms | 73.4us | 5.4 (+0.6) | 768 (256) | = |
 
 ```sh
 target/release/bench run target/bench/168-dogwood-temporal_once_read_recent.wl
@@ -1240,8 +1240,8 @@ junco dogwood_examples write_after_read: 4 events x256, verdicts DAD per copy
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/410ns | 120ns/190ns | - | - | 356.8us | 22.3us | 5.9 (+0.3) | 768 (512) | ref |
-| junco-trace | 190ns/720ns | 310ns/690ns | - | - | 743.8us | 56.5us | 5.8 (+0.5) | 768 (512) | = |
+| tldr | 110ns/440ns | 140ns/260ns | - | - | 403.9us | 32.5us | 6.3 (+0.3) | 768 (512) | ref |
+| junco-trace | 190ns/750ns | 320ns/810ns | - | - | 757.1us | 53.3us | 5.8 (+0.6) | 768 (512) | = |
 
 ```sh
 target/release/bench run target/bench/169-dogwood-write_after_read.wl
@@ -1254,8 +1254,8 @@ jpe cache_ab witness 32000: keys=1 gap_from_end=8000, 40 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/170ns | 160ns/3.0us | - | - | 1.71ms | 32.0us | 19.7 (+0.6) | 40 (40) | ref |
-| junco-trace | 120ns/610ns | 150ns/74.5us | - | - | 4.62ms | 44.3us | 18.7 (+3.1) | 40 (40) | = |
+| tldr | 40ns/160ns | 100ns/1.5us | - | - | 1.41ms | 35.1us | 19.9 (+0.5) | 40 (40) | ref |
+| junco-trace | 110ns/630ns | 150ns/76.3us | - | - | 4.88ms | 51.8us | 18.8 (+3.1) | 40 (40) | = |
 
 ```sh
 target/release/bench run target/bench/17-witness-k1-g8000.wl
@@ -1268,8 +1268,8 @@ junco dogwood_examples write_after_read_formerly: 6 events x256, verdicts DADDD 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/470ns | 120ns/200ns | - | - | 556.5us | 23.9us | 7.4 (+0.3) | 1280 (1024) | ref |
-| junco-trace | 200ns/770ns | 420ns/29.2us | - | - | 8.77ms | 69.6us | 7.1 (+0.7) | 1280 (1024) | = |
+| tldr | 80ns/500ns | 150ns/230ns | - | - | 614.3us | 53.0us | 7.5 (+0.3) | 1280 (1024) | ref |
+| junco-trace | 200ns/780ns | 410ns/29.4us | - | - | 8.84ms | 82.1us | 7.2 (+0.7) | 1280 (1024) | = |
 
 ```sh
 target/release/bench run target/bench/170-dogwood-write_after_read_formerly.wl
@@ -1282,8 +1282,8 @@ junco resharp scan-whitespace: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/80ns | 40ns/640ns | - | - | 4.05ms | 20.2us | 21.8 (+1.2) | 10 (0) | ref |
-| junco-trace | 70ns/610ns | 110ns/21.4us | - | - | 6.51ms | 67.2us | 27.3 (+6.5) | 10 (0) | = |
+| tldr | 60ns/80ns | 40ns/700ns | - | - | 3.84ms | 27.7us | 22.0 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/610ns | 100ns/23.5us | - | - | 6.53ms | 85.0us | 27.3 (+6.7) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/171-resharp-scan-whitespace.wl
@@ -1296,8 +1296,8 @@ junco resharp scan-digits: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/140ns | 40ns/740ns | - | - | 5.33ms | 23.1us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/580ns | 100ns/13.0us | - | - | 6.92ms | 64.3us | 27.0 (+6.3) | 10 (0) | = |
+| tldr | 60ns/80ns | 40ns/1.5us | - | - | 4.02ms | 51.4us | 21.9 (+1.3) | 10 (0) | ref |
+| junco-trace | 70ns/590ns | 100ns/14.3us | - | - | 7.04ms | 68.3us | 26.8 (+6.0) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/172-resharp-scan-digits.wl
@@ -1310,8 +1310,8 @@ junco resharp scan-dot-star: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/80ns | 40ns/640ns | - | - | 3.45ms | 12.1us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/550ns | 210ns/8.0us | - | - | 6.67ms | 250.3us | 27.0 (+6.4) | 10 (0) | = |
+| tldr | 50ns/70ns | 40ns/590ns | - | - | 3.39ms | 17.0us | 21.9 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/520ns | 110ns/6.5us | - | - | 5.58ms | 41.4us | 27.3 (+6.7) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/173-resharp-scan-dot-star.wl
@@ -1324,8 +1324,8 @@ junco resharp scan-html-tag: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/120ns | 40ns/690ns | - | - | 4.15ms | 24.0us | 21.6 (+1.2) | 10 (0) | ref |
-| junco-trace | 70ns/550ns | 100ns/19.8us | - | - | 6.23ms | 70.5us | 27.2 (+6.6) | 10 (0) | = |
+| tldr | 60ns/80ns | 40ns/620ns | - | - | 3.96ms | 28.2us | 21.9 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/560ns | 110ns/20.2us | - | - | 6.51ms | 72.2us | 26.9 (+6.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/174-resharp-scan-html-tag.wl
@@ -1338,8 +1338,8 @@ junco resharp scan-blank-lines: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/70ns | 40ns/1.1us | - | - | 3.47ms | 18.9us | 21.7 (+1.2) | 10 (0) | ref |
-| junco-trace | 70ns/590ns | 110ns/22.2us | - | - | 6.48ms | 71.0us | 26.7 (+6.2) | 10 (0) | = |
+| tldr | 50ns/110ns | 40ns/840ns | - | - | 3.84ms | 22.4us | 21.9 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/470ns | 140ns/23.1us | - | - | 5.92ms | 55.4us | 26.5 (+5.8) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/175-resharp-scan-blank-lines.wl
@@ -1352,8 +1352,8 @@ junco resharp scan-ansi-escape: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 40ns/1.3us | - | - | 4.69ms | 30.0us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/540ns | 100ns/37.1us | - | - | 5.65ms | 85.2us | 27.4 (+6.9) | 10 (0) | = |
+| tldr | 60ns/120ns | 40ns/1.5us | - | - | 4.26ms | 53.3us | 21.8 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/670ns | 110ns/42.4us | - | - | 7.61ms | 76.6us | 27.1 (+6.4) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/176-resharp-scan-ansi-escape.wl
@@ -1366,8 +1366,8 @@ junco resharp scan-template-var: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/120ns | 40ns/1.8us | - | - | 3.96ms | 43.1us | 21.6 (+1.2) | 10 (0) | ref |
-| junco-trace | 70ns/430ns | 110ns/33.8us | - | - | 5.17ms | 85.2us | 27.4 (+6.9) | 10 (0) | = |
+| tldr | 50ns/80ns | 40ns/1.4us | - | - | 3.48ms | 50.6us | 22.0 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/500ns | 100ns/32.6us | - | - | 5.43ms | 86.8us | 27.0 (+6.4) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/177-resharp-scan-template-var.wl
@@ -1380,8 +1380,8 @@ junco resharp scan-html-tag-any: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/70ns | 40ns/1.7us | - | - | 3.29ms | 33.2us | 21.6 (+1.2) | 10 (0) | ref |
-| junco-trace | 70ns/600ns | 130ns/17.2us | - | - | 7.07ms | 66.5us | 26.5 (+5.9) | 10 (0) | = |
+| tldr | 50ns/70ns | 40ns/1.6us | - | - | 3.12ms | 40.4us | 21.9 (+1.3) | 10 (0) | ref |
+| junco-trace | 70ns/590ns | 100ns/15.8us | - | - | 6.90ms | 54.5us | 27.1 (+6.4) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/178-resharp-scan-html-tag-any.wl
@@ -1394,8 +1394,8 @@ junco resharp scan-word: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/110ns | 40ns/1.6us | - | - | 4.99ms | 78.3us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/550ns | 110ns/13.8us | - | - | 6.00ms | 438.9us | 27.0 (+6.3) | 10 (0) | = |
+| tldr | 70ns/140ns | 40ns/1.6us | - | - | 4.72ms | 113.2us | 21.9 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/580ns | 100ns/15.8us | - | - | 6.48ms | 431.6us | 27.1 (+6.5) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/179-resharp-scan-word.wl
@@ -1408,8 +1408,8 @@ jpe cache_ab witness 32000: keys=1 gap_from_end=31998, 40 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/70ns | 80ns/2.4us | - | - | 1.30ms | 30.4us | 19.6 (+0.5) | 40 (40) | ref |
-| junco-trace | 110ns/480ns | 150ns/264.5us | - | - | 4.31ms | 51.5us | 18.8 (+3.2) | 40 (40) | = |
+| tldr | 40ns/70ns | 110ns/1.8us | - | - | 1.36ms | 25.1us | 19.8 (+0.5) | 40 (40) | ref |
+| junco-trace | 110ns/560ns | 300ns/528.5us | - | - | 4.86ms | 38.9us | 18.7 (+3.2) | 40 (40) | = |
 
 ```sh
 target/release/bench run target/bench/18-witness-k1-g31998.wl
@@ -1422,8 +1422,8 @@ junco resharp scan-dash-run: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/70ns | 40ns/1.6us | - | - | 3.49ms | 29.0us | 21.6 (+1.2) | 10 (0) | ref |
-| junco-trace | 70ns/580ns | 110ns/6.0us | - | - | 6.09ms | 39.3us | 27.0 (+6.3) | 10 (0) | = |
+| tldr | 50ns/120ns | 40ns/1.8us | - | - | 3.93ms | 32.3us | 21.9 (+1.3) | 10 (0) | ref |
+| junco-trace | 70ns/540ns | 100ns/9.7us | - | - | 6.40ms | 50.6us | 27.3 (+6.7) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/180-resharp-scan-dash-run.wl
@@ -1436,8 +1436,8 @@ junco resharp scan-literal-test: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/130ns | 40ns/1.6us | - | - | 4.00ms | 34.9us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/530ns | 120ns/17.8us | - | - | 5.53ms | 68.1us | 27.4 (+6.9) | 10 (0) | = |
+| tldr | 60ns/80ns | 40ns/890ns | - | - | 3.76ms | 33.4us | 21.9 (+1.3) | 10 (0) | ref |
+| junco-trace | 70ns/580ns | 100ns/21.8us | - | - | 7.10ms | 76.9us | 27.3 (+6.7) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/181-resharp-scan-literal-test.wl
@@ -1450,8 +1450,8 @@ junco resharp scan-semver: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/90ns | 40ns/1.4us | - | - | 4.42ms | 58.7us | 21.8 (+1.2) | 10 (0) | ref |
-| junco-trace | 70ns/520ns | 120ns/110.6us | - | - | 5.77ms | 68.5us | 27.0 (+6.3) | 10 (0) | = |
+| tldr | 60ns/130ns | 40ns/2.0us | - | - | 4.61ms | 75.8us | 22.0 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/470ns | 100ns/107.0us | - | - | 5.32ms | 73.4us | 27.3 (+6.7) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/182-resharp-scan-semver.wl
@@ -1464,8 +1464,8 @@ junco resharp scan-digits-class: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/140ns | 40ns/1.8us | - | - | 4.80ms | 37.7us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/550ns | 110ns/10.4us | - | - | 5.62ms | 54.7us | 27.0 (+6.3) | 10 (0) | = |
+| tldr | 60ns/80ns | 40ns/2.1us | - | - | 4.02ms | 49.5us | 21.8 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/560ns | 110ns/12.9us | - | - | 6.92ms | 67.6us | 27.0 (+6.4) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/183-resharp-scan-digits-class.wl
@@ -1478,8 +1478,8 @@ junco resharp scan-code-span: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/70ns | 40ns/1.6us | - | - | 3.54ms | 34.8us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/530ns | 110ns/17.9us | - | - | 5.55ms | 57.2us | 27.0 (+6.3) | 10 (0) | = |
+| tldr | 50ns/120ns | 40ns/1.4us | - | - | 3.96ms | 41.5us | 21.9 (+1.3) | 10 (0) | ref |
+| junco-trace | 70ns/490ns | 110ns/17.6us | - | - | 5.43ms | 58.1us | 26.8 (+6.2) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/184-resharp-scan-code-span.wl
@@ -1492,8 +1492,8 @@ junco resharp scan-quoted-string: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/120ns | 40ns/2.2us | - | - | 3.88ms | 37.3us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/570ns | 110ns/13.3us | - | - | 6.03ms | 56.1us | 27.3 (+6.7) | 10 (0) | = |
+| tldr | 50ns/70ns | 40ns/1.2us | - | - | 3.39ms | 37.8us | 21.9 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/550ns | 100ns/18.1us | - | - | 6.86ms | 73.5us | 27.3 (+6.7) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/185-resharp-scan-quoted-string.wl
@@ -1506,8 +1506,8 @@ junco resharp scan-md-link: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/130ns | 40ns/990ns | - | - | 4.27ms | 59.9us | 21.8 (+1.2) | 10 (0) | ref |
-| junco-trace | 70ns/420ns | 120ns/58.1us | - | - | 5.17ms | 215.8us | 27.2 (+6.7) | 10 (0) | = |
+| tldr | 60ns/120ns | 40ns/1.9us | - | - | 4.25ms | 68.0us | 21.8 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/610ns | 100ns/63.8us | - | - | 6.78ms | 234.4us | 27.0 (+6.4) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/186-resharp-scan-md-link.wl
@@ -1520,8 +1520,8 @@ junco resharp scan-multi-space: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/80ns | 40ns/1.1us | - | - | 4.08ms | 36.8us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/470ns | 110ns/61.3us | - | - | 5.30ms | 106.1us | 27.2 (+6.7) | 10 (0) | = |
+| tldr | 60ns/80ns | 40ns/1.1us | - | - | 3.88ms | 38.8us | 22.0 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/650ns | 120ns/65.9us | - | - | 8.02ms | 124.3us | 27.1 (+6.4) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/187-resharp-scan-multi-space.wl
@@ -1534,8 +1534,8 @@ junco resharp scan-uppercase-letter: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/90ns | 30ns/1.2us | - | - | 2.59ms | 41.7us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/620ns | 110ns/32.4us | - | - | 7.13ms | 74.1us | 27.2 (+6.5) | 10 (0) | = |
+| tldr | 40ns/100ns | 40ns/1.9us | - | - | 2.98ms | 56.2us | 22.0 (+1.3) | 10 (0) | ref |
+| junco-trace | 70ns/590ns | 100ns/30.1us | - | - | 6.57ms | 92.9us | 27.0 (+6.4) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/188-resharp-scan-uppercase-letter.wl
@@ -1548,8 +1548,8 @@ junco resharp scan-script-tag: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/90ns | 40ns/1.8us | - | - | 4.34ms | 188.7us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/530ns | 120ns/517.7us | - | - | 6.52ms | 233.9us | 27.0 (+6.4) | 10 (0) | = |
+| tldr | 60ns/140ns | 80ns/2.1us | - | - | 4.47ms | 197.8us | 22.0 (+1.4) | 10 (0) | ref |
+| junco-trace | 70ns/570ns | 100ns/525.1us | - | - | 6.17ms | 231.4us | 27.3 (+6.5) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/189-resharp-scan-script-tag.wl
@@ -1562,8 +1562,8 @@ jpe cache_ab witness 32000: keys=17 gap_from_end=0, 680 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/120ns | 100ns/230ns | - | - | 1.55ms | 31.0us | 20.0 (+0.5) | 680 (680) | ref |
-| junco-trace | 120ns/630ns | 280ns/370ns | - | - | 4.50ms | 34.7us | 19.0 (+3.1) | 680 (680) | = |
+| tldr | 40ns/150ns | 120ns/160ns | - | - | 1.48ms | 26.5us | 20.1 (+0.6) | 680 (680) | ref |
+| junco-trace | 110ns/590ns | 280ns/360ns | - | - | 4.39ms | 53.5us | 19.0 (+3.2) | 680 (680) | = |
 
 ```sh
 target/release/bench run target/bench/19-witness-k17-g0.wl
@@ -1576,8 +1576,8 @@ junco resharp scan-deleted-at-token: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/90ns | 40ns/1.1us | - | - | 4.19ms | 74.3us | 21.8 (+1.4) | 10 (0) | ref |
-| junco-trace | 70ns/560ns | 240ns/202.6us | - | - | 8.12ms | 211.8us | 27.2 (+6.6) | 10 (0) | = |
+| tldr | 60ns/140ns | 40ns/1.4us | - | - | 4.77ms | 87.5us | 21.9 (+1.2) | 10 (0) | ref |
+| junco-trace | 120ns/670ns | 100ns/103.0us | - | - | 7.79ms | 262.5us | 27.5 (+7.0) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/190-resharp-scan-deleted-at-token.wl
@@ -1590,8 +1590,8 @@ junco resharp scan-decimal-point: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/160ns | 30ns/1.9us | - | - | 4.83ms | 43.3us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/490ns | 100ns/160.5us | - | - | 7.06ms | 194.1us | 27.2 (+6.5) | 10 (0) | = |
+| tldr | 60ns/90ns | 40ns/1.2us | - | - | 4.13ms | 53.0us | 21.9 (+1.3) | 10 (0) | ref |
+| junco-trace | 70ns/510ns | 110ns/167.2us | - | - | 5.72ms | 102.6us | 27.3 (+6.7) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/191-resharp-scan-decimal-point.wl
@@ -1604,8 +1604,8 @@ junco resharp scan-attribute-whitespace: 65599 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/90ns | 40ns/1.3us | - | - | 4.65ms | 50.6us | 21.8 (+1.3) | 10 (0) | ref |
-| junco-trace | 70ns/630ns | 110ns/54.8us | - | - | 7.27ms | 92.5us | 27.0 (+6.4) | 10 (0) | = |
+| tldr | 60ns/130ns | 40ns/1.9us | - | - | 4.71ms | 63.8us | 21.9 (+1.2) | 10 (0) | ref |
+| junco-trace | 70ns/530ns | 100ns/41.7us | - | - | 5.53ms | 74.2us | 27.3 (+6.5) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/192-resharp-scan-attribute-whitespace.wl
@@ -1618,8 +1618,8 @@ junco resharp validate-email: 24 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/2.1us | 40ns/680ns | - | - | 6.1us | 174.8us | 4.0 (+0.2) | 10 (0) | ref |
-| junco-trace | 70ns/530ns | 100ns/584.3us | - | - | 587.8us | 620.4us | 3.4 (+0.3) | 10 (0) | = |
+| tldr | 90ns/2.9us | 40ns/780ns | - | - | 6.6us | 259.9us | 4.2 (+0.2) | 10 (0) | ref |
+| junco-trace | 230ns/1.4us | 120ns/593.8us | - | - | 601.8us | 665.7us | 3.4 (+0.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/193-resharp-validate-email.wl
@@ -1632,8 +1632,8 @@ junco resharp validate-iso-date: 10 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 150ns/1.7us | 40ns/630ns | - | - | 4.3us | 36.7us | 3.8 (+0.3) | 10 (0) | ref |
-| junco-trace | 160ns/910ns | 190ns/84.7us | - | - | 89.3us | 134.1us | 3.2 (+0.3) | 10 (0) | = |
+| tldr | 140ns/2.4us | 40ns/750ns | - | - | 4.9us | 59.5us | 4.1 (+0.3) | 10 (0) | ref |
+| junco-trace | 80ns/480ns | 110ns/42.7us | - | - | 45.1us | 61.5us | 3.2 (+0.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/194-resharp-validate-iso-date.wl
@@ -1646,8 +1646,8 @@ junco resharp validate-empty-line: 0 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | - | 40ns/600ns | - | - | 980ns | 7.1us | 3.8 (+0.3) | 10 (0) | ref |
-| junco-trace | - | 110ns/1.4us | - | - | 2.4us | 18.7us | 3.2 (+0.1) | 10 (0) | = |
+| tldr | - | 40ns/890ns | - | - | 1.3us | 12.9us | 3.9 (+0.2) | 10 (0) | ref |
+| junco-trace | - | 100ns/1.5us | - | - | 2.5us | 13.7us | 3.2 (+0.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/195-resharp-validate-empty-line.wl
@@ -1660,8 +1660,8 @@ junco resharp validate-numeric-line: 10 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/1.6us | 40ns/440ns | - | - | 3.4us | 19.6us | 3.7 (+0.2) | 10 (0) | ref |
-| junco-trace | 190ns/880ns | 250ns/31.8us | - | - | 36.9us | 90.3us | 3.2 (+0.3) | 10 (0) | = |
+| tldr | 70ns/2.0us | 40ns/510ns | - | - | 3.7us | 28.6us | 4.1 (+0.3) | 10 (0) | ref |
+| junco-trace | 80ns/460ns | 130ns/14.3us | - | - | 16.7us | 45.6us | 3.3 (+0.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/196-resharp-validate-numeric-line.wl
@@ -1674,8 +1674,8 @@ junco resharp validate-identifier: 18 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/1.7us | 40ns/440ns | - | - | 4.3us | 63.2us | 3.7 (+0.2) | 10 (0) | ref |
-| junco-trace | 70ns/700ns | 100ns/37.8us | - | - | 41.2us | 379.0us | 3.2 (+0.2) | 10 (0) | = |
+| tldr | 80ns/2.5us | 40ns/470ns | - | - | 5.0us | 84.9us | 4.1 (+0.3) | 10 (0) | ref |
+| junco-trace | 70ns/590ns | 120ns/33.5us | - | - | 37.1us | 385.9us | 3.3 (+0.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/197-resharp-validate-identifier.wl
@@ -1688,8 +1688,8 @@ junco resharp validate-slug: 18 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/1.7us | 40ns/480ns | - | - | 4.4us | 72.5us | 3.8 (+0.2) | 10 (0) | ref |
-| junco-trace | 70ns/610ns | 100ns/39.7us | - | - | 43.1us | 357.8us | 3.3 (+0.3) | 10 (0) | = |
+| tldr | 80ns/1.9us | 40ns/510ns | - | - | 4.3us | 92.9us | 4.0 (+0.1) | 10 (0) | ref |
+| junco-trace | 70ns/1.7us | 100ns/38.0us | - | - | 42.5us | 425.4us | 3.3 (+0.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/198-resharp-validate-slug.wl
@@ -1702,8 +1702,8 @@ junco resharp validate-password-strength: 9 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 350ns/3.1us | 80ns/860ns | - | - | 8.2us | 770.3us | 4.1 (+0.2) | 10 (0) | ref |
-| junco-trace | 80ns/520ns | 100ns/2.63ms | - | - | 2.63ms | 1.71ms | 3.6 (+0.3) | 10 (0) | = |
+| tldr | 150ns/1.7us | 40ns/460ns | - | - | 4.1us | 479.5us | 4.3 (+0.2) | 10 (0) | ref |
+| junco-trace | 80ns/1.2us | 120ns/2.58ms | - | - | 2.58ms | 1.73ms | 3.6 (+0.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/199-resharp-validate-password-strength.wl
@@ -1716,8 +1716,8 @@ jpe cache_ab witness 32000: keys=17 gap_from_end=16, 680 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/160ns | 90ns/140ns | - | - | 1.50ms | 30.0us | 19.9 (+0.5) | 680 (680) | ref |
-| junco-trace | 120ns/470ns | 450ns/530ns | - | - | 4.42ms | 36.5us | 18.9 (+3.1) | 680 (680) | = |
+| tldr | 40ns/130ns | 120ns/300ns | - | - | 1.48ms | 35.8us | 20.2 (+0.5) | 680 (680) | ref |
+| junco-trace | 120ns/550ns | 440ns/520ns | - | - | 4.58ms | 32.8us | 18.8 (+2.8) | 680 (680) | = |
 
 ```sh
 target/release/bench run target/bench/20-witness-k17-g16.wl
@@ -1730,8 +1730,8 @@ junco resharp validate-username-no-symbols-only: 8 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 190ns/1.6us | 40ns/460ns | - | - | 3.9us | 395.5us | 4.7 (+0.2) | 10 (0) | ref |
-| junco-trace | 70ns/570ns | 130ns/11.48ms | - | - | 11.49ms | 1.68ms | 4.0 (+0.1) | 10 (0) | = |
+| tldr | 170ns/3.4us | 40ns/710ns | - | - | 5.7us | 625.4us | 4.9 (+0.2) | 10 (0) | ref |
+| junco-trace | 80ns/530ns | 180ns/11.60ms | - | - | 11.61ms | 1.76ms | 4.0 (+0.1) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/200-resharp-validate-username-no-symbols-only.wl
@@ -1744,8 +1744,8 @@ junco resharp corpus-literal-hit: 65536 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/90ns | 40ns/660ns | - | - | 4.56ms | 52.7us | 21.3 (+0.8) | 10 (0) | ref |
-| junco-trace | 70ns/580ns | 100ns/337.8us | - | - | 6.95ms | 301.4us | 27.3 (+6.7) | 10 (0) | = |
+| tldr | 60ns/140ns | 40ns/2.0us | - | - | 4.62ms | 71.6us | 21.5 (+0.7) | 10 (0) | ref |
+| junco-trace | 70ns/540ns | 100ns/345.2us | - | - | 6.48ms | 310.9us | 27.2 (+6.5) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/201-resharp-corpus-literal-hit.wl
@@ -1758,8 +1758,8 @@ junco resharp corpus-literal-miss: 65536 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/120ns | 40ns/810ns | - | - | 4.28ms | 32.8us | 21.3 (+0.8) | 10 (10) | ref |
-| junco-trace | 70ns/640ns | 120ns/523.9us | - | - | 7.70ms | 326.0us | 27.3 (+6.7) | 10 (10) | = |
+| tldr | 50ns/70ns | 50ns/1.9us | - | - | 3.64ms | 55.6us | 21.4 (+0.8) | 10 (10) | ref |
+| junco-trace | 70ns/540ns | 120ns/531.4us | - | - | 7.25ms | 313.0us | 27.0 (+6.3) | 10 (10) | = |
 
 ```sh
 target/release/bench run target/bench/202-resharp-corpus-literal-miss.wl
@@ -1772,8 +1772,8 @@ junco resharp corpus-bounded-repeat-hit: 65536 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 40ns/700ns | - | - | 4.94ms | 318.3us | 21.7 (+1.0) | 10 (0) | ref |
-| junco-trace | 70ns/620ns | 100ns/4.26ms | - | - | 10.89ms | 1.42ms | 27.2 (+6.6) | 10 (0) | = |
+| tldr | 70ns/90ns | 40ns/1.5us | - | - | 4.52ms | 486.7us | 21.9 (+0.9) | 10 (0) | ref |
+| junco-trace | 70ns/520ns | 110ns/4.30ms | - | - | 10.60ms | 1.44ms | 27.3 (+6.6) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/203-resharp-corpus-bounded-repeat-hit.wl
@@ -1786,8 +1786,8 @@ junco resharp corpus-alternation-hit: 65536 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 40ns/830ns | - | - | 4.68ms | 175.7us | 21.3 (+0.8) | 10 (0) | ref |
-| junco-trace | 70ns/580ns | 180ns/1.56ms | - | - | 7.85ms | 468.4us | 27.4 (+7.0) | 10 (0) | = |
+| tldr | 70ns/90ns | 40ns/1.5us | - | - | 4.32ms | 198.5us | 21.5 (+0.7) | 10 (0) | ref |
+| junco-trace | 70ns/490ns | 110ns/1.58ms | - | - | 6.92ms | 453.0us | 27.5 (+6.9) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/204-resharp-corpus-alternation-hit.wl
@@ -1800,8 +1800,8 @@ junco resharp corpus-word-boundary-hit: 65536 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/180ns | 40ns/790ns | - | - | 5.48ms | 130.6us | 21.4 (+0.8) | 10 (0) | ref |
-| junco-trace | 70ns/520ns | 120ns/492.6us | - | - | 5.91ms | 455.2us | 27.3 (+6.5) | 10 (0) | = |
+| tldr | 70ns/90ns | 40ns/1.6us | - | - | 4.46ms | 185.4us | 21.4 (+0.8) | 10 (0) | ref |
+| junco-trace | 70ns/450ns | 110ns/494.4us | - | - | 5.80ms | 507.9us | 27.0 (+6.4) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/205-resharp-corpus-word-boundary-hit.wl
@@ -1814,8 +1814,8 @@ junco resharp corpus-bounded-repeat: 65536 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/170ns | 40ns/850ns | - | - | 5.36ms | 200.7us | 21.5 (+0.9) | 10 (0) | ref |
-| junco-trace | 70ns/490ns | 110ns/1.28ms | - | - | 6.63ms | 1.39ms | 27.5 (+6.7) | 10 (0) | = |
+| tldr | 70ns/90ns | 40ns/1.7us | - | - | 4.49ms | 312.5us | 21.7 (+0.8) | 10 (0) | ref |
+| junco-trace | 70ns/540ns | 110ns/1.31ms | - | - | 7.54ms | 1.44ms | 27.3 (+6.5) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/206-resharp-corpus-bounded-repeat.wl
@@ -1828,8 +1828,8 @@ junco resharp corpus-url: 65536 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/130ns | 40ns/1.7us | - | - | 4.89ms | 131.2us | 21.4 (+0.8) | 10 (0) | ref |
-| junco-trace | 70ns/600ns | 120ns/6.70ms | - | - | 13.52ms | 558.4us | 26.8 (+6.2) | 10 (0) | = |
+| tldr | 70ns/120ns | 40ns/1.5us | - | - | 4.58ms | 155.6us | 21.4 (+0.8) | 10 (0) | ref |
+| junco-trace | 70ns/550ns | 110ns/6.55ms | - | - | 12.25ms | 628.5us | 27.0 (+6.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/207-resharp-corpus-url.wl
@@ -1842,8 +1842,8 @@ junco resharp corpus-phone: 65536 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/130ns | 40ns/1.6us | - | - | 5.39ms | 193.5us | 21.4 (+0.8) | 10 (10) | ref |
-| junco-trace | 70ns/540ns | 130ns/3.40ms | - | - | 8.76ms | 124.9us | 27.3 (+6.8) | 10 (10) | = |
+| tldr | 70ns/240ns | 40ns/1.4us | - | - | 6.03ms | 213.9us | 21.4 (+0.7) | 10 (10) | ref |
+| junco-trace | 70ns/670ns | 110ns/3.36ms | - | - | 10.72ms | 112.1us | 26.8 (+6.0) | 10 (10) | = |
 
 ```sh
 target/release/bench run target/bench/208-resharp-corpus-phone.wl
@@ -1856,8 +1856,8 @@ junco resharp corpus-dotstar-eq-redos: 10001 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/70ns | 40ns/1.7us | - | - | 539.0us | 33.9us | 6.4 (+0.4) | 10 (0) | ref |
-| junco-trace | 70ns/430ns | 110ns/266.1us | - | - | 1.16ms | 48.6us | 6.7 (+1.0) | 10 (0) | = |
+| tldr | 50ns/70ns | 40ns/1.5us | - | - | 518.3us | 41.2us | 6.6 (+0.3) | 10 (0) | ref |
+| junco-trace | 70ns/380ns | 100ns/265.2us | - | - | 1.11ms | 44.5us | 7.0 (+1.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/209-resharp-corpus-dotstar-eq-redos.wl
@@ -1870,8 +1870,8 @@ jpe cache_ab witness 32000: keys=17 gap_from_end=256, 680 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/120ns | 90ns/130ns | - | - | 1.45ms | 32.7us | 19.9 (+0.6) | 680 (680) | ref |
-| junco-trace | 120ns/550ns | 2.4us/2.5us | - | - | 5.92ms | 34.9us | 19.0 (+3.2) | 680 (680) | = |
+| tldr | 40ns/120ns | 120ns/170ns | - | - | 1.47ms | 39.0us | 20.1 (+0.5) | 680 (680) | ref |
+| junco-trace | 120ns/570ns | 2.4us/2.5us | - | - | 5.82ms | 32.4us | 19.1 (+3.1) | 680 (680) | = |
 
 ```sh
 target/release/bench run target/bench/21-witness-k17-g256.wl
@@ -1884,8 +1884,8 @@ junco resharp corpus-lookaround: 65536 byte events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/100ns | 40ns/1.3us | - | - | 5.02ms | 79.2us | 21.3 (+0.8) | 10 (0) | ref |
-| junco-trace | 70ns/570ns | 120ns/125.1us | - | - | 6.01ms | 333.1us | 27.0 (+6.4) | 10 (0) | = |
+| tldr | 70ns/90ns | 40ns/1.9us | - | - | 4.65ms | 103.0us | 21.5 (+0.8) | 10 (0) | ref |
+| junco-trace | 70ns/550ns | 120ns/123.2us | - | - | 6.18ms | 166.5us | 27.0 (+6.3) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/210-resharp-corpus-lookaround.wl
@@ -1898,8 +1898,8 @@ junco agentdojo replay banking x1: 983 ops, 43 contacts (all recorded deny)
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 330ns/1.1us | 210ns/1.3us | - | - | 345.9us | 47.6us | 4.8 (+0.7) | 43 (43) | ref |
-| junco-trace | 160ns/1.0us | 380ns/24.2us | - | - | 276.3us | 136.0us | 3.9 (+0.4) | 43 (43) | = |
+| tldr | 340ns/1.6us | 270ns/1.2us | - | - | 387.8us | 68.7us | 4.9 (+0.6) | 43 (43) | ref |
+| junco-trace | 160ns/1.4us | 430ns/25.4us | - | - | 259.8us | 119.6us | 3.9 (+0.5) | 43 (43) | = |
 
 ```sh
 target/release/bench run target/bench/211-agentdojo-banking-x1.wl
@@ -1912,8 +1912,8 @@ junco agentdojo replay slack x1: 1629 ops, 57 contacts (all recorded deny)
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 300ns/1.1us | 200ns/440ns | - | - | 537.3us | 45.7us | 5.1 (+0.7) | 57 (57) | ref |
-| junco-trace | 160ns/800ns | 420ns/17.9us | - | - | 371.4us | 127.5us | 4.4 (+0.5) | 57 (57) | = |
+| tldr | 310ns/1.2us | 260ns/600ns | - | - | 558.0us | 54.5us | 5.3 (+0.6) | 57 (57) | ref |
+| junco-trace | 160ns/690ns | 410ns/17.6us | - | - | 358.9us | 175.8us | 4.3 (+0.6) | 57 (57) | = |
 
 ```sh
 target/release/bench run target/bench/212-agentdojo-slack-x1.wl
@@ -1926,8 +1926,8 @@ junco agentdojo replay travel x1: 1763 ops, 5 contacts (all recorded deny)
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 270ns/970ns | 330ns/1.1us | - | - | 499.4us | 44.5us | 5.1 (+0.5) | 5 (5) | ref |
-| junco-trace | 160ns/630ns | 610ns/23.8us | - | - | 374.7us | 114.0us | 4.4 (+0.6) | 5 (5) | = |
+| tldr | 280ns/760ns | 360ns/1.0us | - | - | 451.9us | 51.7us | 5.5 (+0.6) | 5 (5) | ref |
+| junco-trace | 160ns/780ns | 580ns/21.9us | - | - | 385.9us | 121.6us | 4.5 (+0.6) | 5 (5) | = |
 
 ```sh
 target/release/bench run target/bench/213-agentdojo-travel-x1.wl
@@ -1940,8 +1940,8 @@ junco agentdojo replay workspace x1: 8366 ops, 110 contacts (all recorded deny)
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 320ns/1.1us | 230ns/800ns | - | - | 2.87ms | 41.6us | 11.1 (+1.9) | 110 (110) | ref |
-| junco-trace | 160ns/510ns | 400ns/17.3us | - | - | 1.63ms | 115.2us | 8.5 (+1.4) | 110 (110) | = |
+| tldr | 320ns/1.0us | 300ns/660ns | - | - | 2.88ms | 50.9us | 11.3 (+1.8) | 110 (110) | ref |
+| junco-trace | 160ns/680ns | 380ns/17.2us | - | - | 1.68ms | 143.5us | 8.4 (+1.2) | 110 (110) | = |
 
 ```sh
 target/release/bench run target/bench/214-agentdojo-workspace-x1.wl
@@ -1954,8 +1954,8 @@ junco agentdojo replay all x8: 101928 ops, 1720 contacts (all recorded deny)
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 360ns/1.1us | 270ns/920ns | - | - | 41.24ms | 59.7us | 94.2 (+24.6) | 1720 (1720) | ref |
-| junco-trace | 160ns/720ns | 370ns/720ns | - | - | 19.94ms | 128.9us | 65.7 (+11.4) | 1720 (1720) | = |
+| tldr | 370ns/1.2us | 370ns/1.0us | - | - | 42.55ms | 64.4us | 94.3 (+24.5) | 1720 (1720) | ref |
+| junco-trace | 160ns/750ns | 360ns/690ns | - | - | 19.95ms | 146.0us | 65.5 (+11.2) | 1720 (1720) | = |
 
 ```sh
 target/release/bench run target/bench/215-agentdojo-all-x8.wl
@@ -1968,8 +1968,8 @@ jpe cache_ab witness 32000: keys=17 gap_from_end=8000, 680 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/110ns | 100ns/130ns | - | - | 1.42ms | 28.3us | 20.0 (+0.6) | 680 (680) | ref |
-| junco-trace | 110ns/540ns | 64.8us/130.1us | - | - | 48.76ms | 47.3us | 19.0 (+3.1) | 680 (680) | = |
+| tldr | 40ns/120ns | 120ns/160ns | - | - | 1.48ms | 36.6us | 20.1 (+0.5) | 680 (680) | ref |
+| junco-trace | 120ns/440ns | 64.8us/103.9us | - | - | 48.65ms | 30.5us | 19.0 (+3.2) | 680 (680) | = |
 
 ```sh
 target/release/bench run target/bench/22-witness-k17-g8000.wl
@@ -1982,8 +1982,8 @@ jpe cache_ab witness 32000: keys=17 gap_from_end=31982, 680 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/80ns | 100ns/120ns | - | - | 1.42ms | 24.9us | 20.0 (+0.6) | 680 (680) | ref |
-| junco-trace | 110ns/500ns | 258.2us/298.4us | - | - | 181.55ms | 47.6us | 19.0 (+3.2) | 680 (680) | = |
+| tldr | 40ns/110ns | 120ns/160ns | - | - | 1.49ms | 34.9us | 20.1 (+0.4) | 680 (680) | ref |
+| junco-trace | 120ns/560ns | 258.4us/284.2us | - | - | 181.17ms | 32.6us | 19.1 (+3.1) | 680 (680) | = |
 
 ```sh
 target/release/bench run target/bench/23-witness-k17-g31982.wl
@@ -1996,8 +1996,8 @@ junco fuzz/benches/lock-policy: granted_history(seed 0x9e3779b97f4a7c15) prefix 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 1.2us/8.7us | 280ns/380ns | 280ns/340ns | - | 158.0us | 81.0us | 4.1 (+0.1) | 500 (250) | ref |
-| junco-trace | 120ns/2.3us | 330ns/700ns | 1.2us/1.4us | - | 316.7us | 383.3us | 3.9 (+0.7) | 500 (250) | = |
+| tldr | 950ns/11.7us | 380ns/480ns | 390ns/460ns | - | 200.5us | 78.8us | 4.1 (+0.2) | 500 (250) | ref |
+| junco-trace | 130ns/2.1us | 330ns/610ns | 1.2us/1.5us | - | 331.8us | 409.9us | 3.9 (+0.7) | 500 (250) | = |
 
 ```sh
 target/release/bench run target/bench/24-lock-L16.wl
@@ -2010,8 +2010,8 @@ junco fuzz/benches/lock-policy: granted_history(seed 0x9e3779b97f4a7c15) prefix 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 640ns/4.5us | 260ns/440ns | 260ns/390ns | - | 362.2us | 51.5us | 4.2 (+0.3) | 500 (375) | ref |
-| junco-trace | 110ns/1.1us | 280ns/570ns | 4.5us/5.5us | - | 575.4us | 386.2us | 4.0 (+0.9) | 500 (375) | = |
+| tldr | 410ns/1.8us | 160ns/260ns | 170ns/250ns | - | 214.9us | 75.5us | 4.4 (+0.3) | 500 (375) | ref |
+| junco-trace | 120ns/1.4us | 290ns/670ns | 4.7us/5.5us | - | 588.4us | 403.8us | 4.1 (+0.8) | 500 (375) | = |
 
 ```sh
 target/release/bench run target/bench/25-lock-L256.wl
@@ -2024,8 +2024,8 @@ junco fuzz/benches/lock-policy: granted_history(seed 0x9e3779b97f4a7c15) prefix 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 360ns/1.2us | 290ns/400ns | 290ns/340ns | - | 1.79ms | 51.8us | 6.1 (+0.4) | 500 (250) | ref |
-| junco-trace | 110ns/600ns | 340ns/740ns | 73.6us/77.4us | - | 4.70ms | 393.7us | 7.2 (+2.5) | 500 (250) | = |
+| tldr | 360ns/1.2us | 390ns/490ns | 390ns/480ns | - | 1.84ms | 72.8us | 6.2 (+0.3) | 500 (250) | ref |
+| junco-trace | 120ns/650ns | 330ns/920ns | 71.4us/79.9us | - | 4.68ms | 397.6us | 7.2 (+2.6) | 500 (250) | = |
 
 ```sh
 target/release/bench run target/bench/26-lock-L4096.wl
@@ -2038,8 +2038,8 @@ junco fuzz/benches/lock-policy: granted_history(seed 0x9e3779b97f4a7c15) prefix 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 370ns/1.2us | 290ns/740ns | 290ns/350ns | - | 26.59ms | 68.8us | 36.5 (+0.8) | 440 (220) | ref |
-| junco-trace | 120ns/620ns | 350ns/2.3us | 1.17ms/1.22ms | - | 35.18ms | 408.4us | 60.0 (+31.1) | 440 (220) | = |
+| tldr | 380ns/1.2us | 410ns/620ns | 400ns/1.1us | - | 27.12ms | 84.9us | 36.9 (+0.7) | 440 (220) | ref |
+| junco-trace | 120ns/630ns | 340ns/2.5us | 1.18ms/1.25ms | - | 35.92ms | 408.8us | 59.9 (+31.0) | 440 (220) | = |
 
 ```sh
 target/release/bench run target/bench/27-lock-L65536.wl
@@ -2052,8 +2052,8 @@ jpe trace fanout: rules=1 len=20000 keys=20
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/120ns | 80ns/100ns | - | - | 976.3us | 36.4us | 13.8 (+0.4) | 400 (0) | ref |
-| junco-trace | 110ns/700ns | 161.9us/203.9us | - | - | 69.00ms | 53.6us | 12.8 (+1.8) | 400 (0) | = |
+| tldr | 40ns/80ns | 90ns/130ns | - | - | 941.3us | 36.0us | 13.9 (+0.4) | 400 (0) | ref |
+| junco-trace | 120ns/580ns | 161.4us/269.1us | - | - | 69.11ms | 33.4us | 13.0 (+2.1) | 400 (0) | = |
 
 ```sh
 target/release/bench run target/bench/28-fanout-r1-k20.wl
@@ -2066,8 +2066,8 @@ jpe trace fanout: rules=16 len=20000 keys=20
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/90ns | 80ns/100ns | - | - | 942.7us | 33.2us | 13.9 (+0.4) | 400 (0) | ref |
-| junco-trace | 110ns/610ns | 2.61ms/3.28ms | - | - | 1060.87ms | 257.6us | 13.8 (+2.8) | 400 (0) | = |
+| tldr | 40ns/90ns | 100ns/220ns | - | - | 973.1us | 38.9us | 14.1 (+0.4) | 400 (0) | ref |
+| junco-trace | 120ns/580ns | 2.59ms/3.26ms | - | - | 1054.56ms | 219.1us | 13.8 (+2.7) | 400 (0) | = |
 
 ```sh
 target/release/bench run target/bench/29-fanout-r16-k20.wl
@@ -2080,8 +2080,8 @@ jpe trace fanout: rules=64 len=20000 keys=20
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/120ns | 90ns/120ns | - | - | 1.01ms | 31.5us | 14.0 (+0.4) | 400 (0) | ref |
-| junco-trace | 120ns/610ns | 10.38ms/13.04ms | - | - | 4208.04ms | 835.2us | 16.0 (+5.0) | 400 (0) | = |
+| tldr | 40ns/120ns | 110ns/160ns | - | - | 1.01ms | 42.1us | 14.0 (+0.4) | 400 (0) | ref |
+| junco-trace | 110ns/620ns | 10.52ms/13.15ms | - | - | 4263.93ms | 844.4us | 15.8 (+4.7) | 400 (0) | = |
 
 ```sh
 target/release/bench run target/bench/30-fanout-r64-k20.wl
@@ -2094,8 +2094,8 @@ jpe trace fanout: rules=16 len=20000 keys=1
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/150ns | 80ns/1.8us | - | - | 1.06ms | 62.2us | 13.7 (+0.4) | 20 (0) | ref |
-| junco-trace | 120ns/600ns | 590ns/3.32ms | - | - | 6.01ms | 224.9us | 13.5 (+2.6) | 20 (0) | = |
+| tldr | 40ns/90ns | 100ns/2.0us | - | - | 934.4us | 39.3us | 13.8 (+0.4) | 20 (0) | ref |
+| junco-trace | 110ns/720ns | 550ns/3.21ms | - | - | 5.91ms | 247.3us | 13.5 (+2.7) | 20 (0) | = |
 
 ```sh
 target/release/bench run target/bench/31-fanout-r16-k1.wl
@@ -2108,8 +2108,8 @@ jpe mem rules / trace rules: 1024 rules, 1000 commits + 100 decides (RSS only)
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/80ns | 310ns/390ns | - | - | 92.9us | 44.0us | 5.7 (+0.2) | 100 (0) | ref |
-| junco-trace | 120ns/560ns | 113.8us/118.4us | - | - | 11.57ms | 8.96ms | 46.3 (+42.0) | 100 (0) | = |
+| tldr | 50ns/70ns | 460ns/590ns | - | - | 106.9us | 91.5us | 6.1 (+0.2) | 100 (0) | ref |
+| junco-trace | 120ns/540ns | 116.3us/121.8us | - | - | 11.81ms | 9.50ms | 46.3 (+42.1) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/32-mem-trivial-1024.wl
@@ -2122,8 +2122,8 @@ jpe mem rules / trace rules: 1024 rules, 1000 commits + 100 decides (RSS only)
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/120ns | 320ns/540ns | - | - | 113.0us | 67.8us | 6.4 (+0.2) | 100 (25) | ref |
-| junco-trace | 120ns/560ns | 60.8us/9.81ms | - | - | 146.90ms | 12.71ms | 50.0 (+45.3) | 100 (25) | = |
+| tldr | 70ns/120ns | 480ns/740ns | - | - | 124.5us | 131.3us | 6.7 (+0.2) | 100 (25) | ref |
+| junco-trace | 120ns/590ns | 60.5us/9.58ms | - | - | 145.18ms | 14.03ms | 50.1 (+45.4) | 100 (25) | = |
 
 ```sh
 target/release/bench run target/bench/33-mem-taint-1024.wl
@@ -2136,8 +2136,8 @@ jpe mem rules / trace rules: 1 rules, 1000 commits + 100 decides (RSS only)
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/120ns | 90ns/290ns | - | - | 92.9us | 27.4us | 4.3 (+0.2) | 100 (25) | ref |
-| junco-trace | 120ns/660ns | 9.2us/9.4us | - | - | 858.3us | 31.7us | 3.8 (+0.3) | 100 (25) | = |
+| tldr | 70ns/130ns | 110ns/300ns | - | - | 100.4us | 33.1us | 4.5 (+0.2) | 100 (25) | ref |
+| junco-trace | 120ns/640ns | 9.4us/10.4us | - | - | 877.3us | 32.8us | 3.8 (+0.5) | 100 (25) | = |
 
 ```sh
 target/release/bench run target/bench/34-mem-taint-1.wl
@@ -2150,8 +2150,8 @@ junco fuzz/benches/refund-approval: history=1025 pair=early, 100 grant + 100 for
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 220ns/1.2us | 170ns/310ns | - | - | 345.8us | 36.7us | 4.9 (+0.5) | 200 (100) | ref |
-| junco-trace | 160ns/870ns | 250ns/450ns | - | - | 292.1us | 65.0us | 4.1 (+0.4) | 200 (100) | = |
+| tldr | 210ns/1.2us | 250ns/420ns | - | - | 357.0us | 39.0us | 5.0 (+0.5) | 200 (100) | ref |
+| junco-trace | 160ns/1.5us | 250ns/440ns | - | - | 309.9us | 69.0us | 4.1 (+0.5) | 200 (100) | = |
 
 ```sh
 target/release/bench run target/bench/35-refund-L1025-early.wl
@@ -2164,8 +2164,8 @@ junco fuzz/benches/refund-approval: history=1025 pair=late, 100 grant + 100 forg
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 220ns/1.3us | 180ns/350ns | - | - | 357.5us | 35.6us | 4.9 (+0.6) | 200 (100) | ref |
-| junco-trace | 160ns/890ns | 240ns/410ns | - | - | 287.9us | 64.7us | 4.1 (+0.5) | 200 (100) | = |
+| tldr | 210ns/1.2us | 260ns/440ns | - | - | 360.7us | 37.0us | 5.0 (+0.5) | 200 (100) | ref |
+| junco-trace | 160ns/1.2us | 240ns/450ns | - | - | 290.3us | 64.1us | 4.1 (+0.5) | 200 (100) | = |
 
 ```sh
 target/release/bench run target/bench/36-refund-L1025-late.wl
@@ -2178,8 +2178,8 @@ junco fuzz/benches/refund-approval: history=16385 pair=early, 100 grant + 100 fo
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 220ns/370ns | 190ns/420ns | - | - | 3.72ms | 35.9us | 14.8 (+0.2) | 200 (100) | ref |
-| junco-trace | 150ns/690ns | 250ns/570ns | - | - | 3.18ms | 68.6us | 13.0 (+1.8) | 200 (100) | = |
+| tldr | 210ns/430ns | 260ns/400ns | - | - | 3.71ms | 38.6us | 15.2 (+0.2) | 200 (100) | ref |
+| junco-trace | 150ns/630ns | 250ns/590ns | - | - | 3.19ms | 68.3us | 13.0 (+1.7) | 200 (100) | = |
 
 ```sh
 target/release/bench run target/bench/37-refund-L16385-early.wl
@@ -2192,8 +2192,8 @@ junco fuzz/benches/refund-approval: history=16385 pair=late, 100 grant + 100 for
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 220ns/410ns | 180ns/370ns | - | - | 3.73ms | 31.2us | 14.9 (+0.3) | 200 (100) | ref |
-| junco-trace | 150ns/630ns | 230ns/660ns | - | - | 3.02ms | 66.5us | 13.0 (+1.7) | 200 (100) | = |
+| tldr | 200ns/430ns | 250ns/420ns | - | - | 3.55ms | 40.4us | 15.0 (+0.2) | 200 (100) | ref |
+| junco-trace | 150ns/670ns | 230ns/860ns | - | - | 2.96ms | 86.8us | 13.0 (+1.9) | 200 (100) | = |
 
 ```sh
 target/release/bench run target/bench/38-refund-L16385-late.wl
@@ -2206,8 +2206,8 @@ junco fuzz/benches/refund-approval: history=65537 pair=early, 100 grant + 100 fo
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 220ns/500ns | 180ns/350ns | - | - | 15.27ms | 38.9us | 48.1 (+0.2) | 200 (100) | ref |
-| junco-trace | 160ns/690ns | 240ns/2.9us | - | - | 12.73ms | 85.4us | 41.7 (+6.5) | 200 (100) | = |
+| tldr | 210ns/470ns | 240ns/570ns | - | - | 14.82ms | 47.9us | 48.4 (+0.3) | 200 (100) | ref |
+| junco-trace | 150ns/710ns | 240ns/1.3us | - | - | 12.88ms | 68.6us | 41.8 (+6.5) | 200 (100) | = |
 
 ```sh
 target/release/bench run target/bench/39-refund-L65537-early.wl
@@ -2220,8 +2220,8 @@ junco fuzz/benches/refund-approval: history=65537 pair=late, 100 grant + 100 for
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 220ns/400ns | 190ns/370ns | - | - | 15.16ms | 38.2us | 48.2 (+0.3) | 200 (100) | ref |
-| junco-trace | 150ns/640ns | 240ns/1.7us | - | - | 11.47ms | 88.4us | 41.6 (+6.4) | 200 (100) | = |
+| tldr | 210ns/510ns | 250ns/380ns | - | - | 15.05ms | 48.5us | 48.4 (+0.2) | 200 (100) | ref |
+| junco-trace | 150ns/750ns | 230ns/1.2us | - | - | 12.47ms | 68.6us | 41.5 (+6.2) | 200 (100) | = |
 
 ```sh
 target/release/bench run target/bench/40-refund-L65537-late.wl
@@ -2234,8 +2234,8 @@ junco fuzz/benches/refunds: 1025 approvals, 0 denied decides, 32 x (approve, dec
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 210ns/680ns | 110ns/1.6us | - | - | 263.4us | 19.2us | 4.3 (+0.4) | 32 (0) | ref |
-| junco-trace | 140ns/820ns | 220ns/7.4us | - | - | 282.2us | 43.6us | 4.0 (+0.6) | 32 (0) | = |
+| tldr | 220ns/1.1us | 160ns/1.1us | - | - | 289.2us | 31.0us | 4.6 (+0.4) | 32 (0) | ref |
+| junco-trace | 140ns/740ns | 230ns/4.8us | - | - | 294.9us | 27.7us | 4.1 (+0.6) | 32 (0) | = |
 
 ```sh
 target/release/bench run target/bench/41-refunds-L1025-d0.wl
@@ -2248,8 +2248,8 @@ junco fuzz/benches/refunds: 1025 approvals, 16 denied decides, 32 x (approve, de
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 210ns/710ns | 110ns/930ns | - | - | 266.3us | 13.7us | 4.4 (+0.4) | 48 (16) | ref |
-| junco-trace | 140ns/770ns | 230ns/17.1us | - | - | 445.3us | 42.3us | 4.1 (+0.9) | 48 (16) | = |
+| tldr | 220ns/930ns | 150ns/1.6us | - | - | 291.2us | 29.1us | 4.5 (+0.4) | 48 (16) | ref |
+| junco-trace | 140ns/550ns | 240ns/14.3us | - | - | 446.6us | 27.6us | 4.1 (+0.7) | 48 (16) | = |
 
 ```sh
 target/release/bench run target/bench/42-refunds-L1025-d16.wl
@@ -2262,8 +2262,8 @@ junco fuzz/benches/refunds: 16385 approvals, 0 denied decides, 32 x (approve, de
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 230ns/870ns | 140ns/980ns | - | - | 4.36ms | 14.8us | 14.1 (+3.9) | 32 (0) | ref |
-| junco-trace | 150ns/630ns | 220ns/7.0us | - | - | 4.20ms | 41.6us | 14.2 (+5.0) | 32 (0) | = |
+| tldr | 250ns/850ns | 230ns/1.7us | - | - | 4.72ms | 31.2us | 14.3 (+3.8) | 32 (0) | ref |
+| junco-trace | 150ns/740ns | 210ns/9.1us | - | - | 4.38ms | 52.6us | 14.5 (+5.3) | 32 (0) | = |
 
 ```sh
 target/release/bench run target/bench/43-refunds-L16385-d0.wl
@@ -2276,8 +2276,8 @@ junco fuzz/benches/refunds: 16385 approvals, 16 denied decides, 32 x (approve, d
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 230ns/940ns | 140ns/2.6us | - | - | 4.79ms | 14.3us | 14.2 (+3.9) | 48 (16) | ref |
-| junco-trace | 150ns/750ns | 230ns/313.1us | - | - | 7.20ms | 42.5us | 14.5 (+5.1) | 48 (16) | = |
+| tldr | 240ns/890ns | 210ns/2.0us | - | - | 4.58ms | 27.2us | 14.3 (+3.8) | 48 (16) | ref |
+| junco-trace | 150ns/660ns | 240ns/174.3us | - | - | 7.18ms | 30.4us | 14.5 (+5.3) | 48 (16) | = |
 
 ```sh
 target/release/bench run target/bench/44-refunds-L16385-d16.wl
@@ -2290,8 +2290,8 @@ junco fuzz/benches/refunds: 65537 approvals, 0 denied decides, 32 x (approve, de
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 240ns/1.0us | 140ns/2.8us | - | - | 19.36ms | 26.2us | 45.0 (+14.5) | 32 (0) | ref |
-| junco-trace | 150ns/770ns | 230ns/11.2us | - | - | 18.23ms | 48.9us | 49.4 (+21.1) | 32 (0) | = |
+| tldr | 260ns/920ns | 220ns/2.2us | - | - | 19.67ms | 31.7us | 45.2 (+14.5) | 32 (0) | ref |
+| junco-trace | 150ns/760ns | 230ns/11.4us | - | - | 17.91ms | 49.9us | 49.4 (+21.1) | 32 (0) | = |
 
 ```sh
 target/release/bench run target/bench/45-refunds-L65537-d0.wl
@@ -2304,8 +2304,8 @@ junco fuzz/benches/refunds: 65537 approvals, 16 denied decides, 32 x (approve, d
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 240ns/910ns | 150ns/3.3us | - | - | 19.32ms | 14.9us | 45.0 (+14.5) | 48 (16) | ref |
-| junco-trace | 150ns/730ns | 230ns/660.6us | - | - | 28.04ms | 54.4us | 49.3 (+21.2) | 48 (16) | = |
+| tldr | 260ns/910ns | 220ns/2.4us | - | - | 19.70ms | 28.8us | 45.4 (+14.5) | 48 (16) | ref |
+| junco-trace | 160ns/780ns | 230ns/662.8us | - | - | 28.80ms | 49.1us | 49.2 (+21.0) | 48 (16) | = |
 
 ```sh
 target/release/bench run target/bench/46-refunds-L65537-d16.wl
@@ -2318,8 +2318,8 @@ junco validator history_scan: 1 edits, 1000 release decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 4.0us/4.0us | 140ns/170ns | - | - | 144.8us | 22.9us | 4.2 (+0.2) | 1000 (750) | ref |
-| junco-trace | 2.8us/2.8us | 150ns/180ns | - | - | 157.9us | 48.6us | 3.6 (+0.3) | 1000 (750) | = |
+| tldr | 10.2us/10.2us | 110ns/140ns | - | - | 122.0us | 36.5us | 4.4 (+0.3) | 1000 (750) | ref |
+| junco-trace | 1.9us/1.9us | 150ns/210ns | - | - | 161.9us | 36.2us | 3.6 (+0.3) | 1000 (750) | = |
 
 ```sh
 target/release/bench run target/bench/47-prior-edit-L1.wl
@@ -2332,8 +2332,8 @@ junco validator history_scan: 32 edits, 1000 release decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/2.5us | 90ns/110ns | - | - | 99.7us | 12.9us | 4.2 (+0.1) | 1000 (0) | ref |
-| junco-trace | 110ns/1.7us | 140ns/170ns | - | - | 159.6us | 42.6us | 3.6 (+0.3) | 1000 (0) | = |
+| tldr | 110ns/8.4us | 110ns/130ns | - | - | 123.7us | 29.8us | 4.4 (+0.2) | 1000 (0) | ref |
+| junco-trace | 120ns/2.1us | 140ns/170ns | - | - | 160.4us | 32.1us | 3.6 (+0.3) | 1000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/48-prior-edit-L32.wl
@@ -2346,8 +2346,8 @@ junco validator history_scan: 256 edits, 1000 release decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/290ns | 90ns/120ns | - | - | 138.2us | 31.2us | 4.4 (+0.3) | 1000 (0) | ref |
-| junco-trace | 110ns/800ns | 140ns/160ns | - | - | 184.9us | 41.5us | 3.7 (+0.3) | 1000 (0) | = |
+| tldr | 110ns/340ns | 110ns/140ns | - | - | 149.3us | 29.8us | 4.7 (+0.2) | 1000 (0) | ref |
+| junco-trace | 110ns/1.2us | 140ns/170ns | - | - | 187.3us | 51.5us | 3.8 (+0.3) | 1000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/49-prior-edit-L256.wl
@@ -2360,8 +2360,8 @@ junco validator deny_duplicate_remove: 1 remove, 1000 denied removes
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 2.0us/2.0us | 70ns/100ns | - | - | 80.0us | 13.4us | 4.2 (+0.3) | 1000 (1000) | ref |
-| junco-trace | 1.6us/1.6us | 140ns/180ns | - | - | 151.7us | 34.0us | 3.6 (+0.3) | 1000 (1000) | = |
+| tldr | 3.0us/3.0us | 90ns/110ns | - | - | 91.2us | 24.8us | 4.6 (+0.3) | 1000 (1000) | ref |
+| junco-trace | 2.0us/2.0us | 150ns/180ns | - | - | 155.1us | 29.7us | 3.6 (+0.2) | 1000 (1000) | = |
 
 ```sh
 target/release/bench run target/bench/50-dup-remove.wl
@@ -2374,8 +2374,8 @@ junco validator stress_many_rules: 1 rules, 64 commits + 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 30ns/110ns | 80ns/170ns | - | - | 11.2us | 10.8us | 3.9 (+0.3) | 100 (0) | ref |
-| junco-trace | 230ns/1.2us | 280ns/1.6us | - | - | 65.4us | 56.2us | 3.3 (+0.3) | 100 (0) | = |
+| tldr | 30ns/80ns | 90ns/230ns | - | - | 13.4us | 22.4us | 4.0 (+0.3) | 100 (0) | ref |
+| junco-trace | 110ns/640ns | 150ns/770ns | - | - | 38.5us | 41.3us | 3.3 (+0.2) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/51-many-rules-1.wl
@@ -2388,8 +2388,8 @@ junco validator stress_many_rules: 16 rules, 64 commits + 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 30ns/120ns | 970ns/1.1us | - | - | 101.2us | 47.7us | 3.9 (+0.4) | 100 (0) | ref |
-| junco-trace | 110ns/740ns | 650ns/9.2us | - | - | 149.4us | 169.2us | 4.0 (+0.9) | 100 (0) | = |
+| tldr | 40ns/120ns | 1.2us/1.3us | - | - | 121.3us | 72.4us | 4.1 (+0.3) | 100 (0) | ref |
+| junco-trace | 120ns/950ns | 680ns/9.7us | - | - | 154.7us | 141.3us | 3.9 (+0.9) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/52-many-rules-16.wl
@@ -2402,8 +2402,8 @@ junco validator stress_many_rules: 64 rules, 64 commits + 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/120ns | 4.0us/4.2us | - | - | 402.7us | 198.3us | 4.2 (+0.6) | 100 (0) | ref |
-| junco-trace | 120ns/1.2us | 2.5us/39.7us | - | - | 546.5us | 571.5us | 6.0 (+2.9) | 100 (0) | = |
+| tldr | 40ns/130ns | 4.8us/5.4us | - | - | 488.5us | 262.2us | 4.5 (+0.5) | 100 (0) | ref |
+| junco-trace | 120ns/1.2us | 2.6us/37.3us | - | - | 566.2us | 720.3us | 6.0 (+2.8) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/53-many-rules-64.wl
@@ -2416,8 +2416,8 @@ junco validator stress_many_rules: 256 rules, 64 commits + 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/160ns | 16.2us/24.5us | - | - | 1.68ms | 1.67ms | 5.4 (+1.3) | 100 (0) | ref |
-| junco-trace | 120ns/370ns | 9.8us/151.8us | - | - | 2.21ms | 2.74ms | 14.2 (+10.9) | 100 (0) | = |
+| tldr | 40ns/130ns | 19.2us/23.6us | - | - | 1.94ms | 1.11ms | 5.5 (+1.4) | 100 (0) | ref |
+| junco-trace | 120ns/360ns | 10.9us/151.9us | - | - | 2.29ms | 2.51ms | 14.2 (+10.9) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/54-many-rules-256.wl
@@ -2430,8 +2430,8 @@ junco validator stress_many_rules: 1024 rules, 64 commits + 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/360ns | 91.5us/102.3us | - | - | 9.20ms | 29.80ms | 10.0 (+4.8) | 100 (0) | ref |
-| junco-trace | 120ns/650ns | 67.1us/661.5us | - | - | 11.93ms | 9.90ms | 47.0 (+42.9) | 100 (0) | = |
+| tldr | 40ns/220ns | 103.8us/114.7us | - | - | 10.46ms | 5.28ms | 10.5 (+5.2) | 100 (0) | ref |
+| junco-trace | 120ns/420ns | 67.5us/891.9us | - | - | 12.35ms | 9.04ms | 47.0 (+43.1) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/55-many-rules-1024.wl
@@ -2444,8 +2444,8 @@ jpe validation timings: union width 64, 4000 reads, 1000 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/110ns | 80ns/110ns | - | - | 427.4us | 114.2us | 6.3 (+0.3) | 1000 (1000) | ref |
-| junco-trace | 110ns/510ns | 150ns/170ns | - | - | 672.8us | 304.8us | 5.6 (+0.7) | 1000 (1000) | = |
+| tldr | 80ns/100ns | 100ns/130ns | - | - | 417.3us | 139.0us | 6.4 (+0.3) | 1000 (1000) | ref |
+| junco-trace | 110ns/630ns | 150ns/180ns | - | - | 686.1us | 324.2us | 5.6 (+0.7) | 1000 (1000) | = |
 
 ```sh
 target/release/bench run target/bench/56-wide-w64-L4000.wl
@@ -2458,8 +2458,8 @@ jpe validation timings: union width 256, 4000 reads, 1000 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/120ns | 80ns/110ns | - | - | 440.6us | 1.18ms | 6.5 (+0.5) | 1000 (1000) | ref |
-| junco-trace | 120ns/590ns | 150ns/190ns | - | - | 714.1us | 3.93ms | 5.7 (+0.8) | 1000 (1000) | = |
+| tldr | 80ns/101ns | 100ns/130ns | - | - | 423.2us | 920.6us | 6.7 (+0.5) | 1000 (1000) | ref |
+| junco-trace | 120ns/590ns | 150ns/210ns | - | - | 726.1us | 4.01ms | 5.7 (+0.9) | 1000 (1000) | = |
 
 ```sh
 target/release/bench run target/bench/57-wide-w256-L4000.wl
@@ -2472,8 +2472,8 @@ jpe validation timings: union width 768, 20000 reads, 1000 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/140ns | 80ns/100ns | - | - | 2.19ms | 5.93ms | 15.4 (+1.6) | 1000 (1000) | ref |
-| junco-trace | 120ns/550ns | 150ns/190ns | - | - | 2.91ms | 34.86ms | 13.8 (+2.5) | 1000 (1000) | = |
+| tldr | 100ns/160ns | 100ns/130ns | - | - | 2.06ms | 6.23ms | 15.5 (+1.5) | 1000 (1000) | ref |
+| junco-trace | 120ns/620ns | 140ns/180ns | - | - | 2.94ms | 35.32ms | 13.7 (+2.2) | 1000 (1000) | = |
 
 ```sh
 target/release/bench run target/bench/58-wide-w768-L20000.wl
@@ -2486,8 +2486,8 @@ jpe validation payload: unused 1 KiB field, 100 commits + 1000 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/740ns | 110ns/130ns | - | - | 125.6us | 14.5us | 6.3 (+0.3) | 1000 (1000) | ref |
-| junco-trace | 110ns/1.4us | 900ns/950ns | - | - | 935.0us | 37.2us | 5.7 (+0.3) | 1000 (1000) | = |
+| tldr | 100ns/1.0us | 120ns/150ns | - | - | 146.7us | 29.0us | 6.5 (+0.2) | 1000 (1000) | ref |
+| junco-trace | 120ns/1.7us | 930ns/980ns | - | - | 959.4us | 29.8us | 5.7 (+0.2) | 1000 (1000) | = |
 
 ```sh
 target/release/bench run target/bench/59-payload-1k.wl
@@ -2500,8 +2500,8 @@ jpe validation payload: unused 64 KiB field, 100 commits + 1000 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/980ns | 410ns/910ns | - | - | 423.1us | 31.8us | 129.3 (+0.2) | 1000 (1000) | ref |
-| junco-trace | 110ns/2.1us | 48.2us/50.8us | - | - | 48.37ms | 55.1us | 128.9 (+0.3) | 1000 (1000) | = |
+| tldr | 100ns/1.5us | 350ns/820ns | - | - | 374.5us | 37.2us | 129.6 (+0.2) | 1000 (1000) | ref |
+| junco-trace | 110ns/1.4us | 48.2us/51.3us | - | - | 48.41ms | 56.1us | 128.8 (+0.4) | 1000 (1000) | = |
 
 ```sh
 target/release/bench run target/bench/60-payload-64k.wl
@@ -2514,8 +2514,8 @@ jpe trace intern: 2000 decides on distinct 256-byte principals, no commits
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | - | 80ns/110ns | - | - | 168.4us | 25.6us | 5.7 (+0.2) | 2000 (0) | ref |
-| junco-trace | - | 390ns/1.2us | - | - | 931.4us | 49.1us | 5.5 (+0.9) | 2000 (0) | = |
+| tldr | - | 100ns/130ns | - | - | 195.8us | 29.5us | 5.9 (+0.3) | 2000 (0) | ref |
+| junco-trace | - | 470ns/1.5us | - | - | 1.15ms | 53.6us | 5.6 (+0.8) | 2000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/61-intern-2000.wl
@@ -2528,8 +2528,8 @@ jpe trace intern: 20000 decides on distinct 256-byte principals, no commits
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | - | 80ns/240ns | - | - | 1.91ms | 30.0us | 23.9 (+0.6) | 20000 (0) | ref |
-| junco-trace | - | 390ns/1.1us | - | - | 10.03ms | 54.1us | 27.4 (+6.6) | 20000 (0) | = |
+| tldr | - | 90ns/290ns | - | - | 2.07ms | 34.4us | 24.0 (+0.6) | 20000 (0) | ref |
+| junco-trace | - | 400ns/1.2us | - | - | 10.78ms | 83.3us | 27.0 (+6.2) | 20000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/62-intern-20000.wl
@@ -2542,8 +2542,8 @@ jpe 07-slow-policy: 1 rules, 20000 events, 272 decides by 1 callers
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 30ns/60ns | 80ns/120ns | - | - | 704.8us | 12.6us | 13.7 (+0.4) | 272 (0) | ref |
-| junco-trace | 120ns/500ns | 130ns/170ns | - | - | 2.84ms | 39.6us | 13.0 (+2.1) | 272 (0) | = |
+| tldr | 30ns/60ns | 90ns/120ns | - | - | 710.9us | 34.0us | 14.0 (+0.5) | 272 (0) | ref |
+| junco-trace | 120ns/570ns | 140ns/180ns | - | - | 2.88ms | 25.0us | 13.1 (+2.1) | 272 (0) | = |
 
 ```sh
 target/release/bench run target/bench/63-slow-r1-c1.wl
@@ -2556,8 +2556,8 @@ jpe 07-slow-policy: 32 rules, 20000 events, 272 decides by 1 callers
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/80ns | 2.0us/2.2us | - | - | 1.68ms | 96.6us | 13.9 (+0.5) | 272 (0) | ref |
-| junco-trace | 120ns/640ns | 1.0us/1.1us | - | - | 8.35ms | 357.0us | 14.3 (+3.3) | 272 (0) | = |
+| tldr | 70ns/90ns | 2.5us/2.7us | - | - | 2.11ms | 135.0us | 14.3 (+0.5) | 272 (0) | ref |
+| junco-trace | 120ns/600ns | 1.0us/1.5us | - | - | 8.20ms | 303.5us | 14.3 (+3.3) | 272 (0) | = |
 
 ```sh
 target/release/bench run target/bench/64-slow-r32-c1.wl
@@ -2570,8 +2570,8 @@ jpe 07-slow-policy: 32 rules, 20000 events, 272 decides by 16 callers
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/80ns | 2.0us/2.1us | - | - | 1.66ms | 89.5us | 14.0 (+0.6) | 272 (0) | ref |
-| junco-trace | 120ns/600ns | 1.7us/5.16ms | - | - | 85.49ms | 347.8us | 14.5 (+3.4) | 272 (0) | = |
+| tldr | 70ns/100ns | 2.4us/2.9us | - | - | 2.05ms | 145.8us | 14.2 (+0.5) | 272 (0) | ref |
+| junco-trace | 120ns/580ns | 1.7us/5.14ms | - | - | 85.36ms | 340.0us | 14.3 (+3.3) | 272 (0) | = |
 
 ```sh
 target/release/bench run target/bench/65-slow-r32-c16.wl
@@ -2584,8 +2584,8 @@ jpe 07-slow-policy: 32 rules, 20000 events, 272 decides by 17 callers
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/80ns | 1.9us/2.1us | - | - | 1.65ms | 105.9us | 14.0 (+0.6) | 272 (0) | ref |
-| junco-trace | 120ns/580ns | 5.14ms/5.33ms | - | - | 1401.91ms | 435.4us | 14.2 (+3.3) | 272 (0) | = |
+| tldr | 70ns/90ns | 2.6us/2.8us | - | - | 2.10ms | 137.1us | 14.2 (+0.6) | 272 (0) | ref |
+| junco-trace | 120ns/580ns | 5.12ms/5.18ms | - | - | 1398.04ms | 338.0us | 14.6 (+3.4) | 272 (0) | = |
 
 ```sh
 target/release/bench run target/bench/66-slow-r32-c17.wl
@@ -2598,8 +2598,8 @@ junco progress prior_edit: 16 events, 100 warm + 20 cold release decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/5.5us | 80ns/180ns | 80ns/100ns | - | 18.7us | 31.4us | 3.8 (+0.3) | 120 (0) | ref |
-| junco-trace | 120ns/2.5us | 140ns/290ns | 330ns/510ns | - | 32.4us | 45.9us | 3.2 (+0.3) | 120 (0) | = |
+| tldr | 70ns/8.8us | 160ns/360ns | 160ns/210ns | - | 31.4us | 28.8us | 4.0 (+0.3) | 120 (0) | ref |
+| junco-trace | 230ns/4.6us | 280ns/600ns | 600ns/1.0us | - | 61.1us | 75.4us | 3.3 (+0.2) | 120 (0) | = |
 
 ```sh
 target/release/bench run target/bench/67-progress-prior-L16.wl
@@ -2612,8 +2612,8 @@ junco progress prior_edit: 4096 events, 100 warm + 20 cold release decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/60ns | 80ns/210ns | 80ns/90ns | - | 171.5us | 25.6us | 5.8 (+0.2) | 120 (0) | ref |
-| junco-trace | 120ns/600ns | 140ns/350ns | 21.5us/21.7us | - | 1.04ms | 32.8us | 6.6 (+1.9) | 120 (0) | = |
+| tldr | 40ns/60ns | 100ns/220ns | 100ns/110ns | - | 172.7us | 18.1us | 6.0 (+0.3) | 120 (0) | ref |
+| junco-trace | 110ns/610ns | 140ns/290ns | 20.9us/21.6us | - | 1.02ms | 41.4us | 6.6 (+2.1) | 120 (0) | = |
 
 ```sh
 target/release/bench run target/bench/68-progress-prior-L4096.wl
@@ -2626,8 +2626,8 @@ junco progress prior_edit: 16384 events, 100 warm + 20 cold release decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 40ns/80ns | 80ns/170ns | 80ns/110ns | - | 643.5us | 26.2us | 11.9 (+0.4) | 120 (0) | ref |
-| junco-trace | 120ns/610ns | 140ns/340ns | 85.7us/92.9us | - | 4.05ms | 32.5us | 17.1 (+7.6) | 120 (0) | = |
+| tldr | 40ns/120ns | 100ns/340ns | 100ns/140ns | - | 734.4us | 37.9us | 12.1 (+0.4) | 120 (0) | ref |
+| junco-trace | 110ns/540ns | 140ns/340ns | 83.4us/169.8us | - | 4.09ms | 44.9us | 17.3 (+7.9) | 120 (0) | = |
 
 ```sh
 target/release/bench run target/bench/69-progress-prior-L16384.wl
@@ -2640,8 +2640,8 @@ junco progress release_approval approved: 4096 events, 100 warm + 20 cold releas
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/100ns | 80ns/200ns | 80ns/90ns | - | 333.9us | 36.0us | 5.8 (+0.2) | 120 (0) | ref |
-| junco-trace | 110ns/590ns | 140ns/310ns | 93.0us/101.0us | - | 2.63ms | 111.9us | 6.6 (+2.0) | 120 (0) | = |
+| tldr | 60ns/80ns | 100ns/210ns | 100ns/120ns | - | 261.4us | 48.8us | 6.1 (+0.3) | 120 (0) | ref |
+| junco-trace | 110ns/460ns | 140ns/360ns | 89.9us/92.1us | - | 2.53ms | 121.1us | 6.7 (+2.1) | 120 (0) | = |
 
 ```sh
 target/release/bench run target/bench/70-progress-approved-L4096.wl
@@ -2654,8 +2654,8 @@ junco progress release_approval stale: 4096 events, 100 warm + 20 cold release d
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/110ns | 90ns/170ns | 80ns/90ns | - | 344.7us | 36.4us | 5.8 (+0.3) | 120 (120) | ref |
-| junco-trace | 120ns/570ns | 150ns/320ns | 490ns/800ns | - | 654.1us | 122.4us | 6.6 (+2.0) | 120 (120) | = |
+| tldr | 60ns/80ns | 100ns/250ns | 100ns/120ns | - | 261.6us | 32.5us | 6.0 (+0.3) | 120 (120) | ref |
+| junco-trace | 110ns/610ns | 150ns/290ns | 510ns/2.2us | - | 625.9us | 123.6us | 6.6 (+2.0) | 120 (120) | = |
 
 ```sh
 target/release/bench run target/bench/71-progress-stale-L4096.wl
@@ -2668,8 +2668,8 @@ junco progress release_approval self: 4096 events, 100 warm + 20 cold release de
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/100ns | 80ns/200ns | 80ns/100ns | - | 335.5us | 33.5us | 5.8 (+0.2) | 120 (120) | ref |
-| junco-trace | 120ns/450ns | 150ns/310ns | 92.3us/97.0us | - | 2.57ms | 104.7us | 6.6 (+2.1) | 120 (120) | = |
+| tldr | 60ns/80ns | 110ns/280ns | 110ns/760ns | - | 262.7us | 30.2us | 6.0 (+0.1) | 120 (120) | ref |
+| junco-trace | 110ns/610ns | 140ns/330ns | 89.2us/97.1us | - | 2.48ms | 115.1us | 6.7 (+2.0) | 120 (120) | = |
 
 ```sh
 target/release/bench run target/bench/72-progress-self-L4096.wl
@@ -2682,8 +2682,8 @@ junco progress release_approval wrong-resource: 4096 events, 100 warm + 20 cold 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/120ns | 80ns/210ns | 80ns/110ns | - | 339.6us | 30.9us | 5.9 (+0.2) | 120 (120) | ref |
-| junco-trace | 120ns/640ns | 150ns/360ns | 91.8us/95.8us | - | 2.60ms | 107.2us | 6.6 (+2.0) | 120 (120) | = |
+| tldr | 60ns/80ns | 100ns/230ns | 110ns/130ns | - | 254.3us | 31.1us | 6.0 (+0.3) | 120 (120) | ref |
+| junco-trace | 110ns/550ns | 150ns/330ns | 88.0us/89.8us | - | 2.47ms | 115.9us | 6.7 (+2.0) | 120 (120) | = |
 
 ```sh
 target/release/bench run target/bench/73-progress-wrong-resource-L4096.wl
@@ -2696,8 +2696,8 @@ junco progress release_approval missing-approval: 4096 events, 100 warm + 20 col
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/100ns | 80ns/220ns | 80ns/110ns | - | 329.6us | 29.4us | 5.9 (+0.1) | 120 (120) | ref |
-| junco-trace | 120ns/610ns | 150ns/370ns | 92.1us/96.1us | - | 2.58ms | 109.9us | 6.6 (+2.1) | 120 (120) | = |
+| tldr | 60ns/70ns | 100ns/230ns | 100ns/140ns | - | 256.7us | 48.4us | 6.0 (+0.3) | 120 (120) | ref |
+| junco-trace | 120ns/550ns | 150ns/330ns | 91.8us/97.8us | - | 2.55ms | 110.9us | 6.7 (+2.0) | 120 (120) | = |
 
 ```sh
 target/release/bench run target/bench/74-progress-missing-approval-L4096.wl
@@ -2710,8 +2710,8 @@ junco progress release_approval missing-edit: 4096 events, 100 warm + 20 cold re
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/100ns | 80ns/200ns | 80ns/90ns | - | 329.8us | 30.4us | 5.8 (+0.2) | 120 (120) | ref |
-| junco-trace | 120ns/540ns | 150ns/350ns | 133.8us/139.4us | - | 3.55ms | 119.8us | 6.6 (+2.1) | 120 (120) | = |
+| tldr | 60ns/80ns | 100ns/250ns | 100ns/110ns | - | 259.3us | 33.9us | 5.9 (+0.2) | 120 (120) | ref |
+| junco-trace | 110ns/510ns | 150ns/320ns | 147.8us/153.4us | - | 3.78ms | 112.9us | 6.7 (+2.0) | 120 (120) | = |
 
 ```sh
 target/release/bench run target/bench/75-progress-missing-edit-L4096.wl
@@ -2724,8 +2724,8 @@ junco progress release_approval approval-before-edit: 4096 events, 100 warm + 20
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 80ns/200ns | 80ns/90ns | - | 325.3us | 29.6us | 5.7 (+0.2) | 120 (120) | ref |
-| junco-trace | 110ns/640ns | 150ns/360ns | 47.6us/91.4us | - | 1.69ms | 107.4us | 6.6 (+2.1) | 120 (120) | = |
+| tldr | 60ns/80ns | 100ns/220ns | 100ns/130ns | - | 260.2us | 48.5us | 6.0 (+0.3) | 120 (120) | ref |
+| junco-trace | 110ns/600ns | 150ns/320ns | 48.5us/54.4us | - | 1.64ms | 114.1us | 6.7 (+2.1) | 120 (120) | = |
 
 ```sh
 target/release/bench run target/bench/76-progress-approval-before-edit-L4096.wl
@@ -2738,8 +2738,8 @@ junco progress release_approval unrelated-edit-after: 4096 events, 100 warm + 20
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 80ns/180ns | 80ns/80ns | - | 325.6us | 30.3us | 5.8 (+0.3) | 120 (0) | ref |
-| junco-trace | 120ns/570ns | 140ns/320ns | 110.2us/173.7us | - | 3.09ms | 106.7us | 6.6 (+2.1) | 120 (0) | = |
+| tldr | 60ns/80ns | 100ns/200ns | 100ns/120ns | - | 260.1us | 47.0us | 6.0 (+0.4) | 120 (0) | ref |
+| junco-trace | 110ns/570ns | 140ns/310ns | 88.7us/95.4us | - | 2.55ms | 112.8us | 6.6 (+2.0) | 120 (0) | = |
 
 ```sh
 target/release/bench run target/bench/77-progress-unrelated-edit-after-L4096.wl
@@ -2752,8 +2752,8 @@ junco progress release_approval approved: 16 events, 100 warm + 20 cold release 
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 110ns/1.8us | 80ns/220ns | 80ns/80ns | - | 17.1us | 29.2us | 3.8 (+0.3) | 120 (0) | ref |
-| junco-trace | 120ns/1.7us | 140ns/280ns | 650ns/830ns | - | 144.5us | 104.3us | 3.3 (+0.2) | 120 (0) | = |
+| tldr | 90ns/2.7us | 100ns/210ns | 100ns/120ns | - | 19.8us | 30.4us | 4.0 (+0.3) | 120 (0) | ref |
+| junco-trace | 120ns/1.7us | 140ns/300ns | 610ns/840ns | - | 144.7us | 107.3us | 3.3 (+0.3) | 120 (0) | = |
 
 ```sh
 target/release/bench run target/bench/78-progress-approved-L16.wl
@@ -2766,8 +2766,8 @@ junco progress release_approval approved: 16384 events, 100 warm + 20 cold relea
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 80ns/150ns | 80ns/190ns | 80ns/90ns | - | 1.29ms | 27.6us | 12.0 (+0.5) | 120 (0) | ref |
-| junco-trace | 120ns/480ns | 140ns/390ns | 371.9us/388.3us | - | 10.07ms | 104.0us | 17.1 (+7.6) | 120 (0) | = |
+| tldr | 60ns/90ns | 100ns/210ns | 100ns/130ns | - | 981.3us | 34.4us | 12.2 (+0.5) | 120 (0) | ref |
+| junco-trace | 110ns/610ns | 140ns/400ns | 362.0us/378.8us | - | 9.89ms | 110.7us | 16.9 (+7.5) | 120 (0) | = |
 
 ```sh
 target/release/bench run target/bench/79-progress-approved-L16384.wl
@@ -2780,8 +2780,8 @@ junco validator full-scan-1M: 1000000 reads, depth-32 tail, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/240ns | 80ns/730ns | - | - | 66.31ms | 12.07ms | 501.4 (+9.5) | 100 (0) | ref |
-| junco-trace | 110ns/650ns | 140ns/1.8us | - | - | 217.21ms | 872.7us | 495.2 (+99.4) | 100 (0) | = |
+| tldr | 60ns/230ns | 90ns/420ns | - | - | 66.61ms | 12.22ms | 501.6 (+9.7) | 100 (0) | ref |
+| junco-trace | 110ns/570ns | 140ns/1.2us | - | - | 217.71ms | 868.9us | 495.5 (+99.6) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/80-full-scan-1M.wl
@@ -2794,8 +2794,8 @@ junco validator unique-scan-100k: 100000 reads, depth-32 tail, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/170ns | 80ns/350ns | - | - | 8.98ms | 12.07ms | 55.5 (+3.1) | 100 (0) | ref |
-| junco-trace | 220ns/930ns | 140ns/570ns | - | - | 47.21ms | 933.2us | 83.5 (+39.9) | 100 (0) | = |
+| tldr | 80ns/140ns | 90ns/220ns | - | - | 8.39ms | 12.63ms | 55.6 (+3.0) | 100 (0) | ref |
+| junco-trace | 220ns/970ns | 140ns/910ns | - | - | 50.79ms | 866.2us | 83.4 (+39.8) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/81-unique-scan-100k.wl
@@ -2808,8 +2808,8 @@ junco validator advancing_derivatives: 16 optional steps, 16 reads, 1000 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 140ns/3.9us | 80ns/90ns | - | - | 88.5us | 3.13ms | 4.3 (+0.3) | 1000 (0) | ref |
-| junco-trace | 120ns/2.0us | 140ns/170ns | - | - | 676.1us | 100.5us | 3.7 (+0.4) | 1000 (0) | = |
+| tldr | 130ns/3.1us | 90ns/120ns | - | - | 100.0us | 3.22ms | 4.5 (+0.3) | 1000 (0) | ref |
+| junco-trace | 110ns/1.7us | 140ns/160ns | - | - | 663.1us | 100.4us | 3.7 (+0.4) | 1000 (0) | = |
 
 ```sh
 target/release/bench run target/bench/82-advancing-16.wl
@@ -2822,8 +2822,8 @@ junco validator stress_growing_residual: window 4, 4 reads, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 360ns/3.4us | 80ns/160ns | - | - | 12.9us | 60.7us | 3.8 (+0.3) | 100 (0) | ref |
-| junco-trace | 250ns/1.6us | 140ns/280ns | - | - | 18.6us | 32.4us | 3.2 (+0.2) | 100 (0) | = |
+| tldr | 320ns/1.7us | 100ns/220ns | - | - | 12.8us | 62.6us | 4.0 (+0.2) | 100 (0) | ref |
+| junco-trace | 240ns/1.8us | 140ns/350ns | - | - | 20.0us | 36.6us | 3.3 (+0.2) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/83-residual-w4.wl
@@ -2836,8 +2836,8 @@ junco validator stress_growing_residual: window 8, 8 reads, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 150ns/2.2us | 80ns/160ns | - | - | 12.1us | 808.7us | 4.1 (+0.6) | 100 (0) | ref |
-| junco-trace | 120ns/1.8us | 140ns/280ns | - | - | 19.6us | 67.4us | 3.3 (+0.2) | 100 (0) | = |
+| tldr | 130ns/4.4us | 90ns/220ns | - | - | 16.3us | 644.3us | 4.3 (+0.5) | 100 (0) | ref |
+| junco-trace | 120ns/2.5us | 140ns/290ns | - | - | 20.6us | 44.7us | 3.3 (+0.2) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/84-residual-w8.wl
@@ -2850,8 +2850,8 @@ junco validator stress_growing_residual: window 12, 12 reads, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 160ns/4.3us | 80ns/190ns | - | - | 17.0us | 380.1us | 4.1 (+0.6) | 100 (0) | ref |
-| junco-trace | 120ns/2.2us | 140ns/290ns | - | - | 23.4us | 60.6us | 3.2 (+0.3) | 100 (0) | = |
+| tldr | 140ns/2.2us | 90ns/220ns | - | - | 15.6us | 357.0us | 4.2 (+0.5) | 100 (0) | ref |
+| junco-trace | 110ns/1.6us | 140ns/300ns | - | - | 20.1us | 41.6us | 3.3 (+0.2) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/85-residual-w12.wl
@@ -2864,8 +2864,8 @@ junco validator stress_growing_residual: window 16, 16 reads, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 750ns/3.1us | 80ns/250ns | - | - | 22.3us | 382.9us | 4.1 (+0.6) | 100 (0) | ref |
-| junco-trace | 120ns/2.4us | 140ns/290ns | - | - | 22.0us | 47.4us | 3.2 (+0.3) | 100 (0) | = |
+| tldr | 380ns/2.1us | 100ns/240ns | - | - | 18.8us | 361.1us | 4.2 (+0.5) | 100 (0) | ref |
+| junco-trace | 120ns/2.1us | 140ns/280ns | - | - | 20.6us | 43.2us | 3.3 (+0.3) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/86-residual-w16.wl
@@ -2878,8 +2878,8 @@ junco validator stress_growing_residual: window 32, 32 reads, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 730ns/2.0us | 80ns/180ns | - | - | 29.4us | 375.7us | 4.1 (+0.5) | 100 (0) | ref |
-| junco-trace | 110ns/1.8us | 140ns/280ns | - | - | 23.3us | 62.8us | 3.3 (+0.3) | 100 (0) | = |
+| tldr | 720ns/2.2us | 90ns/210ns | - | - | 30.8us | 365.8us | 4.2 (+0.5) | 100 (0) | ref |
+| junco-trace | 110ns/2.0us | 140ns/300ns | - | - | 23.3us | 66.0us | 3.3 (+0.4) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/87-residual-w32.wl
@@ -2892,8 +2892,8 @@ junco validator stress_growing_residual: window 64, 64 reads, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 850ns/1.9us | 80ns/220ns | - | - | 62.8us | 369.4us | 4.2 (+0.6) | 100 (0) | ref |
-| junco-trace | 110ns/900ns | 140ns/290ns | - | - | 27.5us | 106.8us | 3.3 (+0.2) | 100 (0) | = |
+| tldr | 840ns/2.2us | 90ns/250ns | - | - | 66.4us | 370.4us | 4.3 (+0.6) | 100 (0) | ref |
+| junco-trace | 110ns/890ns | 140ns/310ns | - | - | 27.4us | 104.6us | 3.3 (+0.4) | 100 (0) | = |
 
 ```sh
 target/release/bench run target/bench/88-residual-w64.wl
@@ -2906,8 +2906,8 @@ jpe 04-match-hog: Inter of 256 stars, 5000 events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/200ns | 80ns/1.2us | - | - | 547.5us | 1.41ms | 6.6 (+0.6) | 10 (0) | ref |
-| junco-trace | 120ns/620ns | 160ns/3.4us | - | - | 711.2us | 1.04ms | 6.1 (+1.1) | 10 (0) | = |
+| tldr | 80ns/120ns | 120ns/990ns | - | - | 431.6us | 1.28ms | 6.7 (+0.5) | 10 (0) | ref |
+| junco-trace | 110ns/590ns | 170ns/1.8us | - | - | 682.4us | 1.04ms | 6.0 (+1.0) | 10 (0) | = |
 
 ```sh
 target/release/bench run target/bench/89-match-hog-k256.wl
@@ -2920,8 +2920,8 @@ jpe 04-match-hog: Inter of 512 stars, 5000 events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/120ns | 110ns/1.0us | - | - | 475.9us | 4.48ms | 7.0 (+0.9) | 10 (0) | ref |
-| junco-trace | 120ns/610ns | 3.42ms/3.82ms | - | - | 35.24ms | 3.52ms | 7.0 (+2.0) | 10 (0) err=10 | **DIFFERS** |
+| tldr | 80ns/110ns | 130ns/1.8us | - | - | 424.8us | 4.47ms | 7.1 (+0.9) | 10 (0) | ref |
+| junco-trace | 120ns/630ns | 3.36ms/3.51ms | - | - | 34.42ms | 3.98ms | 6.6 (+1.6) | 10 (0) err=10 | **DIFFERS** |
 
 ```sh
 target/release/bench run target/bench/90-match-hog-k512.wl
@@ -2934,8 +2934,8 @@ jpe 04-match-hog: Inter of 1024 stars, 5000 events, 10 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 100ns/120ns | 110ns/1.1us | - | - | 495.3us | 14.59ms | 8.3 (+2.1) | 10 (0) | ref |
-| junco-trace | 120ns/460ns | 22.82ms/23.70ms | - | - | 230.55ms | 23.74ms | 6.8 (+1.7) | 10 (0) err=10 | **DIFFERS** |
+| tldr | 90ns/120ns | 130ns/1.3us | - | - | 438.1us | 14.96ms | 8.4 (+2.0) | 10 (0) | ref |
+| junco-trace | 120ns/500ns | 22.98ms/24.12ms | - | - | 231.82ms | 24.40ms | 6.7 (+1.6) | 10 (0) err=10 | **DIFFERS** |
 
 ```sh
 target/release/bench run target/bench/91-match-hog-k1024.wl
@@ -2948,8 +2948,8 @@ jpe 06-successor-hog: 128 classes, 10000 events, 100 warm + 20 cold decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/110ns | 80ns/170ns | 80ns/110ns | - | 878.6us | 287.6us | 8.9 (+0.4) | 120 (0) | ref |
-| junco-trace | 120ns/610ns | 140ns/280ns | 580ns/1.1us | - | 1.40ms | 850.8us | 11.8 (+4.9) | 120 (0) | = |
+| tldr | 80ns/100ns | 90ns/330ns | 90ns/110ns | - | 810.1us | 321.6us | 9.1 (+0.4) | 120 (0) | ref |
+| junco-trace | 120ns/580ns | 140ns/360ns | 680ns/4.0us | - | 1.42ms | 846.5us | 11.7 (+4.9) | 120 (0) | = |
 
 ```sh
 target/release/bench run target/bench/92-successor-hog-k128.wl
@@ -2962,8 +2962,8 @@ jpe 06-successor-hog: 512 classes, 10000 events, 100 warm + 20 cold decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/130ns | 80ns/240ns | 80ns/120ns | - | 958.1us | 3.04ms | 9.5 (+0.9) | 120 (0) | ref |
-| junco-trace | 120ns/580ns | 140ns/310ns | 530ns/2.0us | - | 1.45ms | 11.97ms | 12.0 (+5.1) | 120 (0) | = |
+| tldr | 90ns/150ns | 100ns/320ns | 100ns/130ns | - | 906.9us | 3.03ms | 9.8 (+0.9) | 120 (0) | ref |
+| junco-trace | 120ns/640ns | 140ns/310ns | 510ns/3.8us | - | 1.45ms | 11.94ms | 12.2 (+5.1) | 120 (0) | = |
 
 ```sh
 target/release/bench run target/bench/93-successor-hog-k512.wl
@@ -2976,8 +2976,8 @@ jpe shapes shape-union-k16: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 50ns/110ns | 80ns/280ns | - | - | 114.7us | 38.7us | 4.9 (+0.3) | 100 (100) | ref |
-| junco-trace | 120ns/780ns | 150ns/320ns | - | - | 348.8us | 53.7us | 4.4 (+0.6) | 100 (100) | = |
+| tldr | 60ns/110ns | 100ns/240ns | - | - | 137.8us | 46.8us | 5.0 (+0.3) | 100 (100) | ref |
+| junco-trace | 120ns/680ns | 150ns/330ns | - | - | 345.8us | 54.8us | 4.4 (+0.6) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/94-shape-union-k16.wl
@@ -2990,8 +2990,8 @@ jpe shapes shape-union-k256: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 120ns/160ns | 80ns/210ns | - | - | 240.7us | 859.3us | 5.1 (+0.4) | 100 (100) | ref |
-| junco-trace | 130ns/490ns | 150ns/330ns | - | - | 323.8us | 3.03ms | 4.5 (+0.7) | 100 (100) | = |
+| tldr | 130ns/170ns | 100ns/230ns | - | - | 262.6us | 909.3us | 5.2 (+0.4) | 100 (100) | ref |
+| junco-trace | 120ns/430ns | 150ns/330ns | - | - | 314.3us | 3.03ms | 4.6 (+0.7) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/95-shape-union-k256.wl
@@ -3004,8 +3004,8 @@ jpe shapes shape-star-union-k16: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 70ns/100ns | 80ns/190ns | - | - | 162.0us | 33.0us | 4.9 (+0.4) | 100 (100) | ref |
-| junco-trace | 120ns/660ns | 150ns/330ns | - | - | 342.7us | 55.6us | 4.3 (+0.6) | 100 (100) | = |
+| tldr | 70ns/90ns | 100ns/250ns | - | - | 149.1us | 35.0us | 5.0 (+0.2) | 100 (100) | ref |
+| junco-trace | 120ns/780ns | 150ns/330ns | - | - | 408.7us | 55.5us | 4.4 (+0.6) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/96-shape-star-union-k16.wl
@@ -3018,8 +3018,8 @@ jpe shapes shape-star-union-k256: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 90ns/120ns | 80ns/200ns | - | - | 199.9us | 832.9us | 5.1 (+0.4) | 100 (100) | ref |
-| junco-trace | 120ns/630ns | 160ns/360ns | - | - | 324.0us | 3.99ms | 4.5 (+0.7) | 100 (100) | = |
+| tldr | 80ns/110ns | 100ns/240ns | - | - | 183.2us | 899.2us | 5.1 (+0.4) | 100 (100) | ref |
+| junco-trace | 120ns/590ns | 150ns/320ns | - | - | 329.9us | 4.03ms | 4.5 (+0.6) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/97-shape-star-union-k256.wl
@@ -3032,8 +3032,8 @@ jpe shapes shape-concat-star-k16: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/80ns | 80ns/200ns | - | - | 129.2us | 19.9us | 5.0 (+0.3) | 100 (100) | ref |
-| junco-trace | 120ns/650ns | 150ns/330ns | - | - | 345.0us | 54.7us | 4.4 (+0.6) | 100 (100) | = |
+| tldr | 60ns/80ns | 100ns/240ns | - | - | 126.3us | 25.2us | 4.9 (+0.2) | 100 (100) | ref |
+| junco-trace | 240ns/870ns | 150ns/350ns | - | - | 569.6us | 111.4us | 4.5 (+0.6) | 100 (100) | = |
 
 ```sh
 target/release/bench run target/bench/98-shape-concat-star-k16.wl
@@ -3046,12 +3046,12 @@ jpe shapes shape-concat-star-k256: 2000 commits over 300 classes, 100 decides
 
 | engine | commit med/p99 | decide med/p99 | cold decide med/p99 | check med/p99 | total | load | rss MB (+) | decides (deny) | hash |
 |---|---|---|---|---|---|---|---|---|---|
-| tldr | 60ns/90ns | 80ns/170ns | - | - | 126.2us | 110.4us | 5.2 (+0.4) | 100 (100) | ref |
-| junco-trace | 120ns/560ns | 1.46ms/1.57ms | - | - | 146.56ms | 719.0us | 4.6 (+0.6) | 100 (0) err=100 | **DIFFERS** |
+| tldr | 60ns/80ns | 100ns/200ns | - | - | 125.4us | 148.7us | 5.3 (+0.3) | 100 (100) | ref |
+| junco-trace | 130ns/570ns | 1.42ms/1.88ms | - | - | 144.31ms | 721.6us | 4.6 (+0.7) | 100 (0) err=100 | **DIFFERS** |
 
 ```sh
 target/release/bench run target/bench/99-shape-concat-star-k256.wl
 target/release/junco-side bench target/bench/99-shape-concat-star-k256.wl trace
 ```
 
-Machine: Linux 7.0.0-48-generic x86_64, 32 CPUs, AMD Ryzen 9 9950X3D 16-Core Processor. Run: 2026-12-08T21:44:12Z.
+Machine: Linux 7.0.0-48-generic x86_64, 32 CPUs, AMD Ryzen 9 9950X3D 16-Core Processor. Run: 2026-12-09T04:58:13Z.

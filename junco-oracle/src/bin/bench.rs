@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::time::Instant;
 
+/// Caps large enough for every workload: the benchmark measures the engine, not the defaults.
+const BENCH: Caps = Caps { keys: 1 << 20, states: 1 << 16, count: 1 << 10, depth: 1 << 10, leaves: 1 << 12, rules: 1 << 12, bytes: 1 << 30 };
 use tldr::{Caps, Cmp, Event, Mode, Policy, Re, Rule, Tail, Test, Verdict, atom, val, var};
 #[allow(dead_code, unused_imports)]
 #[path = "../../../tests/model/mod.rs"]
@@ -1004,7 +1006,7 @@ fn run(path: &str) -> Result<(), String> {
         .collect::<Result<Vec<_>, String>>()?;
     let base = proc_kb("VmRSS");
     let t = Instant::now();
-    let mut p = Policy::new(Caps::default());
+    let mut p = Policy::new(BENCH);
     for r in &rules {
         p.rule(r).map_err(|e| format!("rule load: {e:?}"))?;
     }
@@ -1167,7 +1169,7 @@ bounded by its caps whatever the history length; junco's grows with history.\n")
 fn model_check(path: &str) -> Result<(), String> {
     let w = Workload::parse(&std::fs::read_to_string(path).map_err(|e| e.to_string())?)?;
     let rules = w.rules.iter().map(|r| untranslate(r)).collect::<Result<Vec<_>, _>>()?;
-    let mut p = Policy::new(Caps::default());
+    let mut p = Policy::new(BENCH);
     for r in &rules {
         p.rule(r).map_err(|e| format!("rule load: {e:?}"))?;
     }

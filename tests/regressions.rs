@@ -78,7 +78,7 @@ fn depth_within_caps_runs_on_a_small_stack() {
             0 => Re::Star(Box::new(e)),
             _ => Re::Not(Box::new(e)),
         });
-        let mut p = Policy::default();
+        let mut p = Policy::new(Caps { depth: 1 << 10, ..Caps::default() });
         p.rule(&forbid(vec![], r)).unwrap();
         for i in 0..200 {
             p.commit(&ev(i, &format!(r#"{{"n":{}}}"#, i % 3))).unwrap();
@@ -319,7 +319,8 @@ fn signatures_wider_than_64_bits_are_refused() {
         within: None,
     };
     for (k, want) in [(64, Ok(())), (65, Err(Error::TooManyAtoms)), (70, Err(Error::TooManyAtoms))] {
-        let r = Policy::default().rule(&forbid(vec![], Tail::Or((0..k).map(count).collect())));
+        let mut p = Policy::new(Caps { leaves: 128, ..Caps::default() });
+        let r = p.rule(&forbid(vec![], Tail::Or((0..k).map(count).collect())));
         assert_eq!(r, want, "{k} one-bit atoms");
     }
 }
@@ -377,9 +378,10 @@ fn large_integers_are_not_absent() {
     }
 }
 
-/// A refused commit changes nothing a later decision can see. (Once, a rule compacted its summary
-/// at the refused event's later time before another rule refused it, forgetting window entries
-/// that still counted for decisions at earlier times.)
+/// A refused commit leaves the history as it was, and moves the clock to its time: nothing
+/// earlier can be decided or committed, so summaries may compact at it. (Once, a rule compacted
+/// its summary at the refused event's later time before another rule refused it, forgetting
+/// window entries that decisions at earlier times still counted.)
 #[test]
 fn refused_commits_change_nothing() {
     let mut p = Policy::new(Caps { keys: 2, ..Caps::default() });
@@ -393,7 +395,13 @@ fn refused_commits_change_nothing() {
     assert!(matches!(before, Verdict::Deny(0, Some(1), None)), "{before:?}");
     let late = Event { ts: 100, seq: 2, rec: Value::from_json_str(r#"{"k":2,"x":"a","y":"s"}"#).unwrap() };
     assert!(p.commit(&late).is_err());
-    assert_eq!(p.decide(&ev(5, r#"{"k":1}"#)).unwrap(), before);
+    assert_eq!(p.decide(&ev(5, r#"{"k":1}"#)), Err(Error::OutOfOrder));
+    // At its time: `k` 1's event is out of its window, and the refused event was not committed.
+    assert_eq!(p.decide(&Event { ts: 100, seq: 2, rec: Value::from_json_str(r#"{"k":1}"#).unwrap() }), Ok(Verdict::Allow));
+    assert_eq!(p.decide(&Event { ts: 100, seq: 2, rec: Value::from_json_str(r#"{"k":2}"#).unwrap() }), Ok(Verdict::Allow));
+    // The same event, made orderable, commits with the same `seq`.
+    let fixed = Event { ts: 100, seq: 2, rec: Value::from_json_str(r#"{"k":2,"x":"a","y":6}"#).unwrap() };
+    assert_eq!(p.commit(&fixed), Ok(()));
 }
 
 /// An expiry is reported only when keeping that event fresh, in every counter that saw it, would
@@ -503,4 +511,47 @@ fn state_reducing_commits_fit_at_the_cap() {
         let refund = ev(2 * i + 1, &format!(r#"{{"action":"refund","id":{i}}}"#));
         assert_eq!(p.check(&refund), Ok(Verdict::Allow), "refund {i}");
     }
+}
+
+/// Integers and floats compare exactly, beyond 2^53 too. (Once, regorus compared them as `f64`, so
+/// 10^17 + 1 was not greater than 1e17 and the event was allowed.)
+#[test]
+fn integers_and_floats_compare_exactly() {
+    let mut p = Policy::default();
+    p.rule(&forbid(vec![atom("amount", Cmp::Gt, val(1e17))], Re::All)).unwrap();
+    let v = p.decide(&ev(1, r#"{"amount":100000000000000001}"#)).unwrap();
+    assert!(matches!(v, Verdict::Deny(0, ..)), "{v:?}");
+}
+
+/// NaN nested in a value has a fixed place in the order. (Once, it compared equal to every number,
+/// so `[NaN] != [5]` was false and the event was allowed.)
+#[test]
+fn nested_nan_is_not_equal_to_numbers() {
+    let mut p = Policy::default();
+    let five = Value::from(vec![Value::from(5u64)]);
+    p.rule(&forbid(vec![atom("f", Cmp::Ne, val(five))], Re::All)).unwrap();
+    let rec = Value::from(std::collections::BTreeMap::from([(
+        Value::from("f"),
+        Value::from(vec![Value::from(f64::NAN)]),
+    )]));
+    let v = p.decide(&Event { ts: 1, seq: 1, rec }).unwrap();
+    assert!(matches!(v, Verdict::Deny(0, ..)), "{v:?}");
+}
+
+/// Per-policy rule and per-rule leaf budgets refuse at load, before compiling past them; equal
+/// parts share one leaf and so do not count twice.
+#[test]
+fn rule_and_leaf_budgets_refuse_at_load() {
+    let caps = Caps::default();
+    let mut p = Policy::default();
+    for i in 0..caps.rules {
+        assert_eq!(p.rule(&forbid(vec![atom("k", Cmp::Eq, val(format!("{i}")))], Re::All)), Ok(()));
+    }
+    assert_eq!(p.rule(&forbid(vec![], Re::All)), Err(Error::TooBig));
+    let count = |i: usize| Tail::Count { n: 1, test: is(&format!("f{i}"), Cmp::Gt, val(0u64)), reset: Test::False, within: None };
+    let mut p = Policy::default();
+    let wide = Tail::Or((0..=caps.leaves).map(count).collect());
+    assert_eq!(p.rule(&forbid(vec![], wide)), Err(Error::TooBig));
+    let same = Tail::Or((0..=caps.leaves).map(|_| count(0)).collect());
+    assert_eq!(p.rule(&forbid(vec![], same)), Ok(()));
 }

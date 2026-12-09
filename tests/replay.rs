@@ -95,6 +95,9 @@ fn replay_is_exact_under_tight_caps() {
         states: 64,
         count: 4,
         depth: 64,
+        leaves: 16,
+        rules: 64,
+        bytes: 1 << 16,
     };
     let u = sweep(7, 1500, 12, caps);
     assert!(u > 0, "tight caps should exercise Uncertified");

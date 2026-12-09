@@ -43,11 +43,25 @@ enum Leaf {
 }
 /// A counter's last reset `seq` and recent `(ts, seq)`; boxed, as most cells have none.
 type Ring = (Option<u64>, VecDeque<(u64, u64)>);
-#[derive(Clone, PartialEq)]
+#[derive(PartialEq)]
 /// Per-cell leaf summary: a union-find node, or a counter's ring.
 enum St {
     Node(u32),
     Ring(Box<Ring>),
+}
+/// A copy keeps each ring's capacity: what it holds, what it is charged and when it grows stay
+/// those of the original (a checkpoint continues exactly as the live policy would).
+impl Clone for St {
+    fn clone(&self) -> Self {
+        match self {
+            St::Node(k) => St::Node(*k),
+            St::Ring(g) => {
+                let mut r = VecDeque::with_capacity(g.1.capacity());
+                r.extend(g.1.iter().copied());
+                St::Ring(Box::new((g.0, r)))
+            }
+        }
+    }
 }
 
 /// Decision trie. Level `d` branches on variable `ord[d]`; the else branch covers every value
@@ -114,15 +128,18 @@ impl PartialEq for Key {
 }
 impl Eq for Key {}
 #[inline(never)]
-fn cells(n: &Node) -> usize {
+/// Heap bytes of a ring's buffer (16 per entry of capacity, and the allocation's header).
+fn rbytes(g: &Ring) -> usize {
+    match g.1.capacity() {
+        0 => 0,
+        c => c.saturating_mul(16).saturating_add(16),
+    }
+}
+/// The cells under `n`, and the bytes of their rings' buffers.
+fn size(n: &Node) -> (usize, usize) {
     match n {
-        Node::Cell(_) => 1,
-        Node::Br(b) => {
-            b.0.values()
-                .map(cells)
-                .sum::<usize>()
-                .saturating_add(cells(&b.1))
-        }
+        Node::Cell(st) => (1, st.iter().map(|s| if let St::Ring(g) = s { rbytes(g) } else { 0 }).sum()),
+        Node::Br(b) => b.0.values().map(size).fold(size(&b.1), |(c, r), (d, q)| (c.saturating_add(d), r.saturating_add(q))),
     }
 }
 fn each(n: &mut Node, f: &mut impl FnMut(&mut [St])) {
@@ -324,12 +341,16 @@ fn record(g: &mut Ring, n: usize, within: Option<u64>, reset: bool, hit: bool, (
         r.clear();
         *rs = Some(seq);
     }
-    if hit {
-        r.push_back((ts, seq));
-    }
+    // Make room first, so the buffer never holds more than `n` (and is never grown past it).
     let old = |&(t, _): &(u64, u64)| within.is_some_and(|w| ts.saturating_sub(t) > w);
-    while r.len() > n || r.front().is_some_and(old) {
+    while (hit && r.len() >= n) || r.front().is_some_and(old) {
         r.pop_front();
+    }
+    if hit {
+        if r.len() == r.capacity() {
+            r.reserve_exact(r.len().max(4).min(n.saturating_sub(r.len())));
+        }
+        r.push_back((ts, seq));
     }
 }
 /// The entries still counting at time `now`.
@@ -347,6 +368,65 @@ pub fn field<'a>(rec: &'a Value, p: &[Value]) -> Option<&'a Value> {
         // Integers of any size are finite; `as_f64` alone would drop those beyond 2^53.
         Value::Number(n) if !n.is_integer() && n.as_f64().is_none() => None,
         _ => Some(v),
+    }
+}
+/// Bytes per trie entry or ring beyond its payload: an estimate of allocator and node overhead.
+const ENTRY: usize = 64;
+/// `n + g - f`, saturating.
+fn c_n_sub(n: usize, g: usize, f: usize) -> usize {
+    n.saturating_add(g).saturating_sub(f)
+}
+/// What an event that steps every cell can free: anything.
+const ALL: (usize, usize) = (usize::MAX, usize::MAX);
+/// Bytes of a summary's own structures, and per distinct atom (measured with a counting allocator:
+/// `junco-oracle/tests/accounting.rs`).
+const SUM: usize = 2432;
+/// Bytes per cell per regular part (4 union-find nodes of 28 bytes), and per counter (its boxed
+/// ring header).
+const UF: usize = 112;
+const RING: usize = 64;
+const ATOM: usize = 864;
+/// An estimate of the bytes `v` holds, iteratively (values can nest deeply).
+#[inline]
+pub fn vsize(v: &Value) -> usize {
+    // Scalars directly; containers iteratively.
+    fn one(v: &Value) -> usize {
+        let extra = match v {
+            Value::String(s) => s.len().saturating_add(16),
+            Value::Number(regorus::Number::BigInt(x)) => usize::try_from(x.bits() / 8).unwrap_or(usize::MAX),
+            _ => 0,
+        };
+        extra.saturating_add(32)
+    }
+    if !matches!(v, Value::Array(_) | Value::Set(_) | Value::Object(_)) {
+        return one(v);
+    }
+    let (mut todo, mut b) = (vec![v], 0usize);
+    while let Some(v) = todo.pop() {
+        b = b.saturating_add(one(v));
+        match v {
+            Value::Array(a) => todo.extend(a.iter()),
+            Value::Set(a) => todo.extend(a.iter()),
+            Value::Object(o) => o.iter().for_each(|(k, v)| todo.extend([k, v])),
+            _ => {}
+        }
+    }
+    b
+}
+/// Bytes of the tables of `leaves`: the partly built ones only, or the fully built ones only.
+fn tables(leaves: &[Leaf], lazy: bool) -> usize {
+    leaves.iter().fold(0usize, |b, l| match l {
+        Leaf::Re(t) if t.lazy() == lazy => b.saturating_add(t.bytes()),
+        _ => b,
+    })
+}
+/// Bytes of a trie's entries and key values (a value shared by copies counts once per entry).
+fn keybytes(n: &Node) -> usize {
+    match n {
+        Node::Cell(_) => 0,
+        Node::Br(b) => b.0.iter().fold(keybytes(&b.1), |s, (k, c)| {
+            s.saturating_add(ENTRY).saturating_add(vsize(&k.0)).saturating_add(keybytes(c))
+        }),
     }
 }
 /// Each path's value in `rec` (as `field`), into `out` by path id. Single-key paths (`heads`,
@@ -395,6 +475,9 @@ fn clash(c: Cmp, a: &Value, b: &Value) -> bool {
 fn ord(a: &Value, b: &Value) -> core::cmp::Ordering {
     match (a, b) {
         (Value::String(a), Value::String(b)) => a.as_bytes().cmp(b.as_bytes()),
+        // As `Value::cmp` orders them, without its frame stack.
+        (Value::Number(a), Value::Number(b)) => a.cmp(b),
+        (Value::Bool(a), Value::Bool(b)) => a.cmp(b),
         _ => a.cmp(b),
     }
 }
@@ -412,6 +495,12 @@ fn resolve(a: &Atom, vars: &[String]) -> Result<A, Error> {
     })
 }
 
+/// How many atoms a tail has (repeats included).
+pub fn atoms(t: &Tail) -> usize {
+    let mut n = 0usize;
+    each_atom(t, &mut |_| n = n.saturating_add(1));
+    n
+}
 /// Visit every atom of a tail.
 fn each_atom(t: &Tail, f: &mut impl FnMut(&Atom)) {
     fn test(t: &Test, f: &mut impl FnMut(&Atom)) {
@@ -438,12 +527,21 @@ fn each_atom(t: &Tail, f: &mut impl FnMut(&Atom)) {
         Tail::Not(t) => each_atom(t, f),
     }
 }
-fn tail(
-    t: &Tail,
+fn tail<'t>(
+    t: &'t Tail,
     f: &mut impl FnMut(&Atom) -> Result<Code, Error>,
     ls: &mut Vec<Leaf>,
+    seen: &mut BTreeMap<&'t Tail, usize>,
     caps: Caps,
 ) -> Result<Tc, Error> {
+    // Equal parts share one leaf: their state is the same in every cell.
+    if let Some(&i) = seen.get(t) {
+        return Ok(Tc::Leaf(i));
+    }
+    // Refuse before building: a refused rule should not cost what an accepted one may.
+    if matches!(t, Tail::Re(_) | Tail::Count { .. }) && ls.len() >= caps.leaves {
+        return Err(Error::TooBig);
+    }
     let leaf = match t {
         Tail::Re(r) => Leaf::Re(Table::new(r, f, caps.states)?),
         Tail::Count {
@@ -459,16 +557,18 @@ fn tail(
         },
         Tail::Count { .. } => return Err(Error::BadCount),
         Tail::And(ts) | Tail::Or(ts) => {
-            let ts = ts.iter().map(|t| tail(t, f, ls, caps));
+            let ts = ts.iter().map(|t| tail(t, f, ls, seen, caps));
             return Ok(Tc::Set(
                 matches!(t, Tail::And(_)),
                 ts.collect::<Result<_, _>>()?,
             ));
         }
-        Tail::Not(t) => return Ok(Tc::Not(Box::new(tail(t, f, ls, caps)?))),
+        Tail::Not(t) => return Ok(Tc::Not(Box::new(tail(t, f, ls, seen, caps)?))),
     };
     ls.push(leaf);
-    Ok(Tc::Leaf(ls.len().saturating_sub(1)))
+    let i = ls.len().saturating_sub(1);
+    seen.insert(t, i);
+    Ok(Tc::Leaf(i))
 }
 
 /// Three-valued tail evaluation; `wit` collects the latest witness among the leaves consulted.
@@ -532,6 +632,8 @@ fn class(l: &Leaf, b: u64) -> usize {
     }
 }
 
+/// A shape's key (atom bits and per-level sets) and what it derives: bits, diff, blk, c0.
+type Shape = (Vec<u64>, Vec<u64>, Vec<u32>, Vec<usize>, Vec<usize>);
 /// One event as seen by one rule (scratch, reused across events). A projection says, per trie
 /// level, which of the event's values for that level's variable a binding equals (digit `j + 1`
 /// for `vals[d][j]`), or none (digit 0); projections are numbered in mixed radix, level 0 most
@@ -551,6 +653,11 @@ struct Ev {
     /// moves under projection 0.
     bits: Vec<u64>,
     diff: Vec<u32>,
+    tmp: Vec<u64>,
+    /// Shapes seen lately (atom bits and per-level sets) and what they derive: bits, diff, blk, c0.
+    key: Vec<u64>,
+    memo: Vec<Shape>,
+    next: usize,
     /// The event's `ts` and `seq`; each leaf's class under projection 0.
     at: (u64, u64),
     c0: Vec<usize>,
@@ -671,6 +778,22 @@ pub struct Compiled {
     due: u64,
     /// Whether the union-finds hold no stale roots: rebuilt since the last commit.
     fresh: bool,
+    /// Bytes per cell besides its rings' buffers (its states, union-find nodes, ring headers,
+    /// trie entries); the bytes of key values inserted (recounted at [`Self::compact`]), and that
+    /// count after it.
+    cell: usize,
+    /// Bytes of the cells' ring buffers, by their capacity (kept exact as rings change).
+    rb: usize,
+    /// Distinct counters, and bytes of a ring's buffer at most (capacity `n`), summed over them.
+    counters: usize,
+    rfull: usize,
+    kb: usize,
+    kpacked: usize,
+    /// Bytes fixed once loaded (fully built tables, the summary's own structures), and of the
+    /// partly built tables as of
+    /// the last [`Self::fits`] (only it grows or shrinks them).
+    tb: usize,
+    lb: usize,
 }
 
 impl Compiled {
@@ -785,7 +908,7 @@ impl Compiled {
             i.and_then(|&i| codes.get(i)).copied().ok_or(Error::TooBig)
         };
         let mut leaves = Vec::new();
-        let tail = tail(t, &mut intern, &mut leaves, caps)?;
+        let tail = tail(t, &mut intern, &mut leaves, &mut BTreeMap::new(), caps)?;
         // Trie levels: the tail's variables, most `Eq` occurrences first. A variable shared by
         // several tests splits the cells before those that only one test names.
         let mut ord: Vec<usize> = (0..vars.len())
@@ -808,8 +931,8 @@ impl Compiled {
             }
             p.saturating_mul(paths.len().saturating_add(1))
         });
-        // Every event is examined under up to `fan` projections.
-        if fan > 1 << 12 {
+        // Every event is examined under up to `fan` projections: work per event, like leaves.
+        if fan > caps.leaves.saturating_mul(4) {
             return Err(Error::TooBig);
         }
         let at = |i: usize| {
@@ -846,6 +969,28 @@ impl Compiled {
                 Leaf::Count { .. } => St::Ring(Box::default()),
             })
             .collect();
+        // Per cell: its states, each regular part's union-find nodes (at most
+        // 4: `rebuild` caps them at 2n + 64, and their vectors at twice that), and each counter's
+        // ring header; the rings' buffers are counted as they grow (`rb`).
+        let sts = leaves.len().saturating_mul(core::mem::size_of::<St>()).saturating_add(16);
+        let (mut cell, mut counters, mut rfull) = (sts, 0usize, 0usize);
+        for l in &leaves {
+            cell = cell.saturating_add(match l {
+                Leaf::Count { n, .. } => {
+                    counters = counters.saturating_add(1);
+                    rfull = rfull.saturating_add(n.saturating_mul(16).saturating_add(16));
+                    RING
+                }
+                Leaf::Re(_) => UF,
+            });
+        }
+        // The summary's own structures (codes, groups, scratch), measured per atom.
+        // The scratch remembers 4 event shapes: projections (at most `fan`) by bits, diff and key,
+        // plus levels and leaves.
+        let shape = fan.saturating_mul(28).saturating_add(ord.len().saturating_mul(16)).saturating_add(leaves.len().saturating_mul(8));
+        let memo = shape.saturating_add(5 * 32).saturating_mul(4);
+        let own = SUM.saturating_add(atoms.len().saturating_mul(ATOM)).saturating_add(memo);
+        let (tb, lb) = (tables(&leaves, false).saturating_add(own), tables(&leaves, true));
         let root = ord.iter().fold(Node::Cell(st), |n, _| {
             Node::Br(Box::new((BTreeMap::new(), n)))
         });
@@ -869,6 +1014,14 @@ impl Compiled {
             packed: 0,
             due: u64::MAX,
             fresh: false,
+            cell,
+            rb: 0,
+            counters,
+            rfull,
+            kb: 0,
+            kpacked: 0,
+            tb,
+            lb,
         })
     }
 
@@ -892,6 +1045,39 @@ impl Compiled {
                 b0 |= bit;
             }
         }
+        // Inert: no projection can move any leaf differently from projection 0 (checked over every
+        // setting of the level bits, a superset of the projections), and no counter moves. Every
+        // key then moves alike: projection 0 alone, and no walk.
+        let m = self.lmask.iter().fold(0u64, |a, &b| a | b);
+        if !self.lazy && m.count_ones() <= 6 {
+            let base = b0 & !m;
+            let inert = self.leaves.iter().all(|l| {
+                let c = class(l, b0);
+                let mut t = 0u64;
+                !(matches!(l, Leaf::Count { .. }) && c != 0)
+                    && loop {
+                        if class(l, base | t) != c {
+                            break false;
+                        }
+                        t = t.wrapping_sub(m) & m;
+                        if t == 0 {
+                            break true;
+                        }
+                    }
+            });
+            if inert {
+                x.vals.iter_mut().for_each(Vec::clear);
+                x.blk.clear();
+                x.blk.push(1);
+                x.bits.clear();
+                x.bits.push(b0);
+                x.c0.clear();
+                x.c0.extend(self.leaves.iter().map(|l| class(l, b0)));
+                x.diff.clear();
+                x.diff.extend([0, 0]);
+                return;
+            }
+        }
         let levels = self.ord.len();
         x.vals.resize_with(levels, Vec::new);
         x.set.resize_with(levels, Vec::new);
@@ -911,6 +1097,22 @@ impl Compiled {
                 }
             }
         }
+        // Everything below depends only on the event's shape: reuse it when seen lately.
+        x.key.clear();
+        x.key.push(b0);
+        for st in &x.set {
+            x.key.push(u64::try_from(st.len()).unwrap_or(u64::MAX));
+            x.key.extend(st);
+        }
+        if let Some(i) = x.memo.iter().position(|m| m.0 == x.key) {
+            if let Some((_, b, d, k, c)) = x.memo.get(i) {
+                x.bits.clone_from(b);
+                x.diff.clone_from(d);
+                x.blk.clone_from(k);
+                x.c0.clone_from(c);
+            }
+            return;
+        }
         x.blk.clear();
         x.blk.resize(levels.saturating_add(1), 1);
         for d in (0..levels).rev() {
@@ -924,23 +1126,16 @@ impl Compiled {
         x.bits.clear();
         x.bits.push(b0);
         for (st, &m) in x.set.iter().zip(&self.lmask) {
-            // In place, back to front: entry `i` becomes entries `i * r ..= i * r + st.len()`.
-            let (n, r) = (x.bits.len(), st.len().saturating_add(1));
-            x.bits.resize(n.saturating_mul(r), 0);
-            for i in (0..n).rev() {
-                let b = x.bits.get(i).copied().unwrap_or(0);
-                if let Some(o) = x
-                    .bits
-                    .get_mut(i.saturating_mul(r)..i.saturating_add(1).saturating_mul(r))
-                {
-                    for (o, t) in o
-                        .iter_mut()
-                        .zip(core::iter::once(b).chain(st.iter().map(|&t| (b & !m) | t)))
-                    {
-                        *o = t;
-                    }
-                }
+            // Entry `i` becomes entries `i * r ..= i * r + st.len()`.
+            if st.is_empty() {
+                continue;
             }
+            x.tmp.clear();
+            for &b in &x.bits {
+                x.tmp.push(b);
+                x.tmp.extend(st.iter().map(|&t| (b & !m) | t));
+            }
+            core::mem::swap(&mut x.bits, &mut x.tmp);
         }
         let all =
             (self.leaves.iter()).any(|l| matches!(l, Leaf::Count { .. }) && class(l, b0) != 0);
@@ -950,15 +1145,18 @@ impl Compiled {
         x.diff.push(0);
         let mut k = 0u32;
         for &b in &x.bits {
-            k = k.saturating_add(u32::from(
-                all || self
-                    .leaves
-                    .iter()
-                    .zip(&x.c0)
-                    .any(|(l, &c)| class(l, b) != c),
-            ));
+            // Equal bits move every leaf alike: no class lookups.
+            let moved = all || (b != b0 && self.leaves.iter().zip(&x.c0).any(|(l, &c)| class(l, b) != c));
+            k = k.saturating_add(u32::from(moved));
             x.diff.push(k);
         }
+        let m = (x.key.clone(), x.bits.clone(), x.diff.clone(), x.blk.clone(), x.c0.clone());
+        if x.memo.len() < 4 {
+            x.memo.push(m);
+        } else if let Some(o) = x.memo.get_mut(x.next % 4) {
+            *o = m;
+        }
+        x.next = x.next.wrapping_add(1);
     }
 
     /// The `(path, value)` equalities of which an event must satisfy one to affect this rule, if
@@ -987,6 +1185,15 @@ impl Compiled {
     pub fn len(&self) -> usize {
         self.n
     }
+    /// Bytes this summary holds (an upper estimate): cells, key values and tables.
+    pub fn bytes(&self) -> usize {
+        let t = self.tb.saturating_add(self.lb);
+        self.n.saturating_mul(self.cell).saturating_add(self.rb).saturating_add(self.kb).saturating_add(t)
+    }
+    #[cfg(test)]
+    pub fn leaves(&self) -> usize {
+        self.leaves.len()
+    }
 
     /// Prepare the event for [`Self::commit`]; why committing it would not be exact, if so.
     /// Whether `e` fits within `cap` cells. `Some`: only a copy compacted at `e.ts` and with `e`
@@ -998,8 +1205,8 @@ impl Compiled {
         e: &crate::Event,
         fs: &[Option<&Value>],
         cap: usize,
-        last: u64,
-    ) -> Result<Option<Box<Self>>, Why> {
+        room: usize,
+    ) -> Result<(Option<Box<Self>>, usize), Why> {
         let mut x = self.ev.take().unwrap_or_default();
         self.prep(&mut x, fs);
         // Explore the transitions this event takes from every held state of a partial table.
@@ -1021,6 +1228,9 @@ impl Compiled {
                 retried = true;
             }
         }
+        if self.lazy {
+            self.lb = tables(&self.leaves, true);
+        }
         let r = if x.clash {
             Err(Why::Type)
         } else if full {
@@ -1028,33 +1238,66 @@ impl Compiled {
         } else {
             let grow = |c: &mut Self| {
                 let root = core::mem::replace(&mut c.root, Node::Cell(Box::default()));
-                let g = if x.live(0, 0) { c.growth(&x, fs, &root, 0, 0) } else { (0, false) };
+                let g = if x.live(0, 0) { c.growth(&x, fs, &root, 0, 0) } else { (0, 0, (0, 0)) };
                 c.root = root;
                 g
             };
-            // Fast path: no event can split a cell into more than `fan`.
-            if self.n.saturating_mul(x.bits.len().min(self.fan)) <= cap {
-                self.ev = Some(x);
-                return Ok(None);
+            // Fast path: no event can split a cell into more than `fan`; a new cell brings its own
+            // bytes, rings of at most `n` entries and at most one new key, a value of this event;
+            // each entry is copied at most `fan - 1` times; and a hit grows a ring's buffer by at
+            // most its size, or to 4 entries.
+            let fan = x.bits.len().min(self.fan);
+            let most = self.n.saturating_mul(fan.saturating_sub(1));
+            let rings = self.rb.saturating_add(self.n.saturating_mul(self.counters).saturating_mul(80));
+            let per = || {
+                let mut vmax = 0;
+                for l in &x.vals {
+                    for &q in l {
+                        if let Some(Some(v)) = fs.get(q) {
+                            vmax = vmax.max(vsize(v));
+                        }
+                    }
+                }
+                self.cell.saturating_add(ENTRY).saturating_add(vmax)
+            };
+            if self.n.saturating_add(most) <= cap {
+                let copies = self.kb.saturating_mul(fan.saturating_sub(1));
+                let new = if most == 0 { 0 } else { most.saturating_mul(per().saturating_add(self.rfull)).saturating_add(copies) };
+                let b = self.bytes().saturating_add(rings).saturating_add(new);
+                if b <= room {
+                    self.ev = Some(x);
+                    return Ok((None, b));
+                }
             }
-            let (mut g, mut drops) = grow(self);
-            // Compacting at the last committed time keeps every answer from then on: safe in place.
-            if self.n.saturating_add(g) > cap && (self.n > self.packed || last >= self.due) {
-                self.compact(last);
-                (g, drops) = grow(self);
+            type Grow = (usize, usize, (usize, usize));
+            let want = |c: &Self, (g, r, _): Grow| c.bytes().saturating_add(g.saturating_mul(c.cell)).saturating_add(r);
+            let mut g = grow(self);
+            let fit = |c: &Self, g: Grow| c.n.saturating_add(g.0) <= cap && want(c, g) <= room;
+            // A refused commit still moves the policy's clock to `e.ts`, so compacting at `e.ts`
+            // keeps every answer that can still be asked: safe in place, committed or not.
+            if !fit(self, g) && (self.n > self.packed || e.ts >= self.due || self.kb > self.kpacked) {
+                self.compact(e.ts);
+                g = grow(self);
             }
-            if self.n.saturating_add(g) <= cap {
-                Ok(None)
-            } else if e.ts < self.due && !drops {
-                Err(Why::KeyCap)
+            let free = g.2;
+            let why = |c: &Self, g: Grow| if c.n.saturating_add(g.0) > cap { Why::KeyCap } else { Why::Memory };
+            if fit(self, g) {
+                Ok((None, want(self, g)))
+            } else if c_n_sub(self.n, g.0, free.0) > cap || want(self, g).saturating_sub(free.1) > room {
+                // Not even freeing all it can would make room.
+                Err(why(self, g))
+            } else if self.bytes().saturating_add(want(self, g)) > room {
+                // The copy that would tell needs room beside this summary.
+                Err(Why::Memory)
             } else {
-                // Try it: bulk advances can make branches equal to their else branch, windows
-                // expire, and the event itself can retire keys.
+                // Try it: the event itself can retire keys.
                 let mut t = Box::new(self.clone());
                 t.ev = Some(x.clone());
                 t.commit(e, fs);
                 t.compact(e.ts);
-                if t.n <= cap { Ok(Some(t)) } else { Err(Why::KeyCap) }
+                let b = t.bytes();
+                let none = (0, 0, (0, 0));
+                if fit(&t, none) && self.bytes().saturating_add(b) <= room { Ok((Some(t), b)) } else { Err(why(&t, none)) }
             }
         };
         self.ev = Some(x);
@@ -1164,8 +1407,10 @@ impl Compiled {
                 u.join(s, r);
             }
         }
-        self.n = cells(&self.root);
+        (self.n, self.rb) = size(&self.root);
         self.packed = self.n;
+        self.kb = keybytes(&self.root);
+        self.kpacked = self.kb;
         let (ls, mut due) = (&self.leaves, u64::MAX);
         each(&mut self.root, &mut |st| {
             for (s, l) in st.iter().zip(ls) {
@@ -1179,44 +1424,78 @@ impl Compiled {
         self.due = due;
     }
 
-    /// An upper bound on the cells [`Self::walk`] adds, and whether compaction may reclaim any.
-    /// Counter classes can differ even when their resulting rings are equivalent.
-    fn growth(&mut self, x: &Ev, fs: &[Option<&Value>], node: &Node, d: usize, p: usize) -> (usize, bool) {
-        let Node::Br(b) = node else {
-            return (0, self.leaves.iter().any(|l| matches!(l, Leaf::Count { .. })));
+    /// Upper bounds on the cells [`Self::walk`] adds, on the bytes its rings' buffers and new
+    /// keys grow by, and on the cells and bytes it can free: branches it steps can end equal to
+    /// their else branch (everything can, when it steps the else branch).
+    fn growth(&mut self, x: &Ev, fs: &[Option<&Value>], node: &Node, d: usize, p: usize) -> (usize, usize, (usize, usize)) {
+        let b = match node {
+            Node::Br(b) => b,
+            Node::Cell(st) => {
+                // A ring grows only when hit while its buffer is full and shorter than `n`.
+                let b = x.bits.get(p).copied().unwrap_or(0);
+                let grow = |(l, s): (&Leaf, &St)| match (l, s) {
+                    (Leaf::Count { n, test, reset, .. }, St::Ring(g)) => {
+                        let len = if reset.eval(b) { 0 } else { g.1.len() };
+                        let cap = g.1.capacity();
+                        let more = len.max(4).min(n.saturating_sub(len));
+                        if test.eval(b) && len == cap && more > 0 { more.saturating_mul(16).saturating_add(if cap == 0 { 16 } else { 0 }) } else { 0 }
+                    }
+                    _ => 0,
+                };
+                return (0, self.leaves.iter().zip(st.iter()).map(grow).sum(), (0, 0));
+            }
         };
         let (m, els) = (&b.0, &b.1);
         let vs: &[usize] = x.vals.get(d).map_or(&[], |v| v);
         let val = |q: &usize| fs.get(*q).copied().flatten();
         let p0 = p.saturating_mul(x.radix(d));
         let rest = x.live(d.saturating_add(1), p0);
-        let (mut g, mut drops) = (0usize, rest);
+        let (mut g, mut rg, mut free) = (0usize, 0usize, if rest { ALL } else { (0, 0) });
+        let add = |(a, b): (usize, usize), (c, e): (usize, usize)| (a.saturating_add(c), b.saturating_add(e));
         for (j, v) in vs.iter().filter_map(val).enumerate() {
             let pj = p0.saturating_add(j).saturating_add(1);
             let live = x.live(d.saturating_add(1), pj);
             if !live && !rest {
                 continue;
             }
-            let (h, r) = match m.get::<dyn Kv>(v) {
-                Some(c) => (self.growth(x, fs, c, d.saturating_add(1), pj).0, true),
-                None if self.split(x, fs, els, d.saturating_add(1), pj, p0) => {
-                    let (h, r) = self.growth(x, fs, els, d.saturating_add(1), pj);
-                    (cells(els).saturating_add(h), r)
+            let key = ENTRY.saturating_add(vsize(v));
+            let (h, q, f) = match m.get::<dyn Kv>(v) {
+                Some(c) => {
+                    // Stepped, it may end equal to the else branch: all of it is freed.
+                    let (h, q, _) = self.growth(x, fs, c, d.saturating_add(1), pj);
+                    let (k, r) = size(c);
+                    let all = k.saturating_mul(self.cell).saturating_add(r).saturating_add(keybytes(c)).saturating_add(key);
+                    (h, q, (k.saturating_add(h), all.saturating_add(q)))
                 }
-                None => (0, false),
+                None if self.split(x, fs, els, d.saturating_add(1), pj, p0) => {
+                    // A copy's buffers are its source's; a hit may then grow each one by as much
+                    // again, or to 4 entries. A copy steps differently from its source, so
+                    // it ends equal to it only through a counter (a reset of an empty ring).
+                    let (h, _, _) = self.growth(x, fs, els, d.saturating_add(1), pj);
+                    let (k, q) = size(els);
+                    let empty = k.saturating_mul(self.counters).saturating_mul(80);
+                    let q = q.saturating_mul(2).saturating_add(empty).saturating_add(keybytes(els)).saturating_add(key);
+                    let k = k.saturating_add(h);
+                    let f = if self.counters > 0 { (k, k.saturating_mul(self.cell).saturating_add(q)) } else { (0, 0) };
+                    (k, q, f)
+                }
+                None => (0, 0, (0, 0)),
             };
             g = g.saturating_add(h);
-            drops |= r;
+            rg = rg.saturating_add(q);
+            free = add(free, f);
         }
         if rest {
-            g = g.saturating_add(self.growth(x, fs, els, d.saturating_add(1), p0).0);
+            let (h, q, _) = self.growth(x, fs, els, d.saturating_add(1), p0);
+            (g, rg) = (g.saturating_add(h), rg.saturating_add(q));
             for (k, c) in m {
                 if !vs.iter().any(|q| val(q) == Some(&k.0)) {
-                    g = g.saturating_add(self.growth(x, fs, c, d.saturating_add(1), p0).0);
+                    let (h, q, _) = self.growth(x, fs, c, d.saturating_add(1), p0);
+                    (g, rg) = (g.saturating_add(h), rg.saturating_add(q));
                 }
             }
         }
-        (g, drops)
+        (g, rg, free)
     }
 
     /// Visit the cells this event can distinguish: step them (`gc` false), or afterwards drop
@@ -1251,7 +1530,9 @@ impl Compiled {
                             },
                             St::Ring(g),
                         ) => {
+                            let b0 = rbytes(g);
                             record(g, *n, *within, reset.eval(b), test.eval(b), (x.at.0, at.1));
+                            self.rb = self.rb.saturating_sub(b0).saturating_add(rbytes(g));
                             changed = true;
                         }
                         _ => {}
@@ -1286,7 +1567,8 @@ impl Compiled {
                     changed |= cc;
                     if !rest && cc && same(c, els, &self.leaves, &mut self.ufs, at, x.at.0) {
                         lift(c, els, &self.leaves, &mut self.ufs, at, x.at.0);
-                        self.n = self.n.saturating_sub(cells(c));
+                        let (k, r) = size(c);
+                        (self.n, self.rb) = (self.n.saturating_sub(k), self.rb.saturating_sub(r));
                         o.remove();
                     }
                 }
@@ -1302,7 +1584,11 @@ impl Compiled {
                         ) =>
                 {
                     let mut c = els.clone();
-                    self.n = self.n.saturating_add(cells(&c));
+                    let (k, r) = size(&c);
+                    (self.n, self.rb) = (self.n.saturating_add(k), self.rb.saturating_add(r));
+                    // The copy's entries, and the new key's.
+                    let kc = keybytes(&c).saturating_add(ENTRY).saturating_add(vsize(v));
+                    self.kb = self.kb.saturating_add(kc);
                     if live {
                         self.walk(
                             x,
@@ -1321,17 +1607,20 @@ impl Compiled {
         if rest {
             let ec = self.walk(x, fs, els, d.saturating_add(1), p0);
             // Only branches that changed (or whose else branch did) can have converged with it.
-            m.retain(|k, c| {
-                let named = vs.iter().any(|q| val(q) == Some(&k.0));
-                let cc = named || self.walk(x, fs, c, d.saturating_add(1), p0);
-                let drop = (cc || ec) && same(c, els, &self.leaves, &mut self.ufs, at, x.at.0);
-                if drop {
-                    lift(c, els, &self.leaves, &mut self.ufs, at, x.at.0);
-                }
-                self.n = self.n.saturating_sub(if drop { cells(c) } else { 0 });
-                changed |= cc || drop;
-                !drop
-            });
+            if !m.is_empty() {
+                m.retain(|k, c| {
+                    let named = vs.iter().any(|q| val(q).is_some_and(|w| ord(w, &k.0).is_eq()));
+                    let cc = named || self.walk(x, fs, c, d.saturating_add(1), p0);
+                    let drop = (cc || ec) && same(c, els, &self.leaves, &mut self.ufs, at, x.at.0);
+                    if drop {
+                        lift(c, els, &self.leaves, &mut self.ufs, at, x.at.0);
+                        let (k, r) = size(c);
+                        (self.n, self.rb) = (self.n.saturating_sub(k), self.rb.saturating_sub(r));
+                    }
+                    changed |= cc || drop;
+                    !drop
+                });
+            }
             changed |= ec;
         }
         changed

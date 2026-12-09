@@ -66,6 +66,9 @@ fn tight_budgets_only_add_uncertified() {
             states: 64,
             count: 4,
             depth: 64,
+            leaves: 16,
+            rules: 64,
+            bytes: 1 << 16,
         },
         true,
     );

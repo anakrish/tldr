@@ -308,7 +308,12 @@ impl Table {
                     || t.accept.len() > EAGER
                     || work > EAGER_WORK
                 {
-                    // Keep what was explored: a partial table is a valid lazy one.
+                    // Keep what was explored: a partial table is a valid lazy one, if it can hold
+                    // a working set: the start, a held state and room to forget into (else every
+                    // key would be stuck after a few steps).
+                    if t.idle.len().saturating_mul(4) > cap {
+                        return Err(Error::TooBig);
+                    }
                     return Ok(t);
                 }
             }
@@ -425,6 +430,21 @@ impl Table {
         self.accept = accept;
         self.next = next;
         Some(map)
+    }
+    /// Bytes held (estimate): transitions, classes and the lazy state index. The derivative arena
+    /// is not counted: it is bounded by the state cap and the work per step, and reclaimed by
+    /// [`Self::retain`].
+    pub fn bytes(&self) -> usize {
+        use core::mem::size_of_val;
+        let lazy = self.lazy.as_ref().map_or(0, |z| {
+            size_of_val(&*z.states).saturating_add(size_of_val(&*z.reps)).saturating_add(z.ids.len().saturating_mul(32))
+        });
+        size_of_val(&*self.next)
+            .saturating_add(size_of_val(&*self.accept))
+            .saturating_add(size_of_val(&*self.idle))
+            .saturating_add(size_of_val(&*self.lut))
+            .saturating_add(self.map.len().saturating_mul(32))
+            .saturating_add(lazy)
     }
     /// Explore the transition from `s` by class `c`; `Err` past the cap.
     pub fn fill(&mut self, s: u32, c: usize) -> Result<(), ()> {

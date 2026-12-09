@@ -10,7 +10,8 @@ tagged with the test that checks it, or **untested**.
   normally an object).
 - The *history* is the sequence of committed events. `commit` requires `ts >= last.ts` and
   `seq > last.seq`, otherwise `OutOfOrder`. `decide` requires only `ts >= last.ts`; it never
-  records anything. Equal timestamps are allowed. *(regressions: `events_must_arrive_in_order`)*
+  records anything. A refused commit also moves the clock: afterwards both require `ts` at least
+  the refused event's (its `seq` can be used again). Equal timestamps are allowed. *(regressions: `events_must_arrive_in_order`)*
 - Rules must all be added before the first commit (`Late`): a summary cannot be rebuilt from a
   history it never saw. A harness that keeps its own log gets late rules, late events and what-if
   answers by replaying it into a fresh policy, or into a `clone` taken as a checkpoint: verdicts
@@ -114,7 +115,7 @@ history would give, or the engine says it cannot certify one.
 
 | Error | Cause |
 |---|---|
-| `TooBig` | Nesting deeper than `depth` (a concatenation of n parts nests n deep), or an automaton over its budget. |
+| `TooBig` | More than `rules` rules in the policy, more than `leaves` distinct regular parts and counters in the tail (equal parts share one), nesting deeper than `depth` (a concatenation of n parts nests n deep), an automaton over its budget, a partly built automaton whose classes leave room for fewer than four states, or a summary that would take the policy past `Caps::bytes`. |
 | `TooManyAtoms` | More atoms than one event's signature can hold. |
 | `BadCount` | A counter `n` outside `1..=count`. |
 | `VarRelational` | A tail order comparison against a variable. |
@@ -124,8 +125,10 @@ history would give, or the engine says it cannot certify one.
 **At commit, all-or-nothing:**
 
 - `commit` refuses the event, and records nothing, when some rule's summary would become
-  inexact: `Full(rule, why)`. A refused commit changes no later verdict, at any time: no summary
-  is compacted at the refused event's time unless every rule takes the event.
+  inexact: `Full(rule, why)`. The event is not in the history: every later verdict is the one
+  without it. Nothing earlier than its time can be asked any more, so summaries may compact at
+  it, reclaiming what has expired by then, and a repeated refusal costs little until something
+  else expires.
   *(regressions: `refused_commits_change_nothing`)*
 - `why = KeyCap`: more than `keys` cells. Cells that summarize the same future as their else
   branch are reclaimed first, including keys whose window entries have all expired. The count
@@ -139,6 +142,15 @@ history would give, or the engine says it cannot certify one.
   regressions: `held_states_alone_count_against_the_state_cap`)*
 - `why = Type`: the event's field is undecided for a rule's order comparison, so no exact
   summary exists. *(probe P8)*
+- `why = Memory`: the policy's summaries would exceed `Caps::bytes` (default 16 MiB). The
+  estimate is an upper bound on what the policy allocates, within 1.15× of it: each rule, summary,
+  interned path and wake entry; each cell's states and union-find nodes; each counter ring by
+  its buffer's capacity (it grows with use, never past `n`); trie entries with their key values;
+  and the automaton tables. Before a commit it adds an upper bound on what the event can add.
+  Equal parts of one tail share a leaf, so repeating a counter costs nothing. Keys whose windows
+  have expired are reclaimed first, so the budget refuses only state that is live. `Policy::bytes`
+  reports the estimate. *(lib tests: `the_byte_budget_*`, `equal_tail_parts_share_a_leaf`;
+  `junco-oracle/tests/accounting.rs` checks it against a counting allocator)*
 - A refused event is not part of the history. `check` reports it as `Uncertified`.
 
 **At decide:**

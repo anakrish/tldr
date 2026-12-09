@@ -34,6 +34,9 @@ fuzz_target!(|data: &[u8]| {
             states: 2 + g.below(64) as usize,
             count: 1 + g.below(4) as usize,
             depth: 64,
+            leaves: 1 + g.below(16) as usize,
+            rules: 1 + g.below(64) as usize,
+            bytes: 1 << (10 + g.below(10)),
         },
         // Tiny state caps only: lazily built automata.
         _ => Caps { states: 2 + g.below(40) as usize, ..Caps::default() },

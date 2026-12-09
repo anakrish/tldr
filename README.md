@@ -31,8 +31,25 @@ For example:
 
 TL;DR keeps such a **summary** for each rule and key, and updates it when an event is committed.
 The number of retained summary cells and counter entries is bounded by caps you choose (`Caps`),
-not by how many events have arrived. This is not a byte-level memory limit: memory also depends
-on the number of rules and the sizes of retained keys and values.
+not by how many events have arrived. The per-rule caps multiply (keys × counter size × counters),
+so `Caps::bytes` also bounds the whole policy's estimated bytes, key values included: a rule or
+commit that would exceed it is refused (`TooBig` at load, `Memory` at commit) instead of growing.
+
+The defaults suit one of many small policies in one process, such as a gateway's per tenant:
+
+| Cap | Default | Bounds |
+|---|---|---|
+| `rules` | 64 per policy | rules loaded (duplicates included); each is visited per decision |
+| `leaves` | 16 per rule | distinct regular parts and counters; work per key per event |
+| `keys` | 16,384 per rule | summary cells |
+| `count` | 1,024 | a counter's `n` |
+| `states` | 4,096 per regular part | transition-table cells |
+| `depth` | 128 | expression nesting (stack) |
+| `bytes` | 16 MiB per policy | estimated memory of all summaries |
+
+Every cap is a public field: a client with an extreme policy sets its own with
+`Policy::new(Caps { rules: 1024, bytes: 1 << 30, ..Caps::default() })`. Caps only decide when
+the engine refuses (`TooBig`, `Uncertified`); they never change an answer it gives.
 
 ### 2. Decide from summaries
 
@@ -53,7 +70,7 @@ There is no event log, history index, or persistence layer in the engine. It use
 transition tables and summaries rather than a history-query subsystem. The implementation is
 small enough to read in full, which helps review but does not establish correctness:
 
-- About 2,200 lines of Rust code in three files: `lib.rs` (API), `rule.rs` (summaries), `dfa.rs`
+- About 2,500 lines of Rust code in three files: `lib.rs` (API), `rule.rs` (summaries), `dfa.rs`
   (automata), excluding comments, blank lines, tests, and Kani proofs.
 - One direct dependency, `regorus`, for values and their order. The Verus feature is off, so it
   needs no `vstd`.
@@ -74,7 +91,7 @@ contract, but do not establish correctness of the whole implementation:
   Expiry metadata is conservatively omitted when an event's deadline is no longer known or
   another rule may apply under the counterfactual.
 - `Uncertified(rule, why)`: certification was refused because of a resource budget (`KeyCap`,
-  `States`) or an undecidable comparison (`Type`, including ordering compound values). The
+  `States`, `Memory`) or an undecidable comparison (`Type`, including ordering compound values). The
   caller decides what to do, usually deny or fall back to a history-based check. `commit`
   reports a refusal as `Error::Full`; `check` converts that refusal to `Uncertified`.
 

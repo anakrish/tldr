@@ -445,7 +445,14 @@ pub fn stream(g: &mut impl Pick, rules: Vec<Rule>, len: u64, caps: Caps, check: 
         all.insert(g.below(all.len() as u64 + 1) as usize, all[i].clone());
     }
     let mut joint = Policy::new(caps);
-    all.iter().for_each(|r| joint.rule(r).unwrap());
+    for r in &all {
+        match joint.rule(r) {
+            Ok(()) => {}
+            // The byte budget is policy-wide: rules that fit alone may not fit together.
+            Err(Error::TooBig) => return,
+            Err(e) => panic!("{e:?}"),
+        }
+    }
     let mut hj: Vec<Event> = Vec::new();
     let mut ts = 0;
     for seq in 0..len {
