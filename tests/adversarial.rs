@@ -161,9 +161,12 @@ fn refused_results_leave_open_breakers_allowed() {
         }
     }
     assert!(closed.iter().all(|&pair| p.decide(&result(seq + 1, pair, "call")) == Ok(Verdict::Allow)));
-    // `check` reports the refusal; and the stuck rule refuses events that are none of its business.
+    // `check` reports the refusal.
     assert_eq!(p.check(&result(seq + 1, closed[0], "error")), Ok(Verdict::Uncertified(0, Why::States)));
-    assert_eq!(p.commit(&ev(seq + 2, r#"{"agent":"other","tool":"other","action":"login"}"#)), Err(Error::Full(0, Why::States)));
+    // The refusal is not about the breaker's own state: a result of a breaker never seen before
+    // is refused too, while a call, which the rule skips, still commits.
+    assert_eq!(p.commit(&ev(seq + 2, r#"{"agent":"new","tool":"new","action":"ok"}"#)), Err(Error::Full(0, Why::States)));
+    assert_eq!(p.commit(&result(seq + 3, closed[0], "call")), Ok(()));
 }
 
 #[test]
