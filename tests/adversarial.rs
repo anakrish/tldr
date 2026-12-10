@@ -101,44 +101,69 @@ fn breaker(k: usize, m: usize) -> Rule {
     forbid(vec![atom("action", Cmp::Eq, val("call")), atom("agent", Cmp::Eq, var("a")), atom("tool", Cmp::Eq, var("t"))], tail)
 }
 
+/// Breakers for 5 agents with 50 tools each.
+const PAIRS: usize = 250;
+/// A result of breaker `pair`, or with `call` the candidate that asks to use it.
+fn result(seq: u64, pair: usize, action: &str) -> Event {
+    ev(seq, &format!(r#"{{"agent":"a{}","tool":"t{}","action":"{action}"}}"#, pair / 50, pair % 50))
+}
+/// Twelve rounds of results, 15% of them errors, under a small state cap: the policy, its last
+/// `seq`, and how many results of the last round were refused as `States`.
+fn breakers_past_the_state_cap() -> (Policy, u64, usize) {
+    let mut p = Policy::new(Caps { states: 1 << 10, ..Caps::default() });
+    p.rule(&breaker(20, 5)).unwrap();
+    let (mut seq, mut rng, mut refused) = (0u64, 1u64, 0);
+    fast("results", Duration::from_secs(5), || {
+        for _ in 0..12 {
+            refused = (0..PAIRS)
+                .filter(|&pair| {
+                    seq = seq.saturating_add(1);
+                    rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+                    let action = if (rng >> 33) % 100 < 15 { "error" } else { "ok" };
+                    p.commit(&result(seq, pair, action)) == Err(Error::Full(0, Why::States))
+                })
+                .count();
+        }
+    });
+    (p, seq, refused)
+}
+
 #[test]
 fn circuit_breakers_exhaust_the_state_cap() {
-    let at = |seq: u64, pair: usize, action: &str| {
-        ev(seq, &format!(r#"{{"agent":"a{}","tool":"t{}","action":"{action}"}}"#, pair / 50, pair % 50))
-    };
     // An ordinary breaker: it opens at 5 errors and closes once one of them leaves the window.
     let mut p = Policy::default();
     p.rule(&breaker(20, 5)).unwrap();
-    (1..=5).for_each(|seq| p.commit(&at(seq, 0, "error")).unwrap());
-    assert!(matches!(p.decide(&at(6, 0, "call")), Ok(Verdict::Deny(..))));
-    (6..=21).for_each(|seq| p.commit(&at(seq, 0, "ok")).unwrap());
-    assert_eq!(p.decide(&at(22, 0, "call")), Ok(Verdict::Allow));
+    (1..=5).for_each(|seq| p.commit(&result(seq, 0, "error")).unwrap());
+    assert!(matches!(p.decide(&result(6, 0, "call")), Ok(Verdict::Deny(..))));
+    (6..=21).for_each(|seq| p.commit(&result(seq, 0, "ok")).unwrap());
+    assert_eq!(p.decide(&result(22, 0, "call")), Ok(Verdict::Allow));
 
-    // 5 agents with 50 tools each, 15% of results errors. One key holds one state at a time
-    // (above), but each breaker holds the state of its own recent errors: about 250 at once.
-    const PAIRS: usize = 250;
-    let mut p = Policy::new(Caps { states: 1 << 10, ..Caps::default() });
-    p.rule(&breaker(20, 5)).unwrap();
-    let (mut seq, mut rng) = (0, 1u64);
-    let mut round = |p: &mut Policy| {
-        (0..PAIRS)
-            .filter(|&pair| {
-                seq += 1;
-                rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
-                let action = if (rng >> 33) % 100 < 15 { "error" } else { "ok" };
-                p.commit(&at(seq, pair, action)) == Err(Error::Full(0, Why::States))
-            })
-            .count()
-    };
-    let mut refused = 0;
-    fast("results", Duration::from_secs(5), || {
-        for _ in 0..12 {
-            refused = round(&mut p);
-        }
-    });
-    // By the twelfth round every result is refused, with 250 of the default 2^20 keys in use.
+    // One key holds one state at a time (above), but each breaker holds the state of its own
+    // recent errors: about 250 at once. By the twelfth round every result is refused, with 250
+    // of the default 2^20 keys in use.
+    let (p, _, refused) = breakers_past_the_state_cap();
     assert_eq!(refused, PAIRS);
     assert!(p.cells() <= PAIRS + 1, "cells {}", p.cells());
+}
+
+#[test]
+fn refused_results_leave_open_breakers_allowed() {
+    // Past the cap no result is recorded, so `decide` answers for a history that stopped growing:
+    // a harness that keeps deciding after a refused commit lets failing tools through.
+    let (mut p, mut seq, _) = breakers_past_the_state_cap();
+    let closed: Vec<usize> = (0..PAIRS).filter(|&pair| p.decide(&result(seq + 1, pair, "call")) == Ok(Verdict::Allow)).collect();
+    assert!(closed.len() > PAIRS / 2, "closed {}", closed.len());
+    // Twenty straight errors open a breaker four times over, but every one of them is refused.
+    for &pair in &closed {
+        for _ in 0..20 {
+            seq += 1;
+            assert_eq!(p.commit(&result(seq, pair, "error")), Err(Error::Full(0, Why::States)));
+        }
+    }
+    assert!(closed.iter().all(|&pair| p.decide(&result(seq + 1, pair, "call")) == Ok(Verdict::Allow)));
+    // `check` reports the refusal; and the stuck rule refuses events that are none of its business.
+    assert_eq!(p.check(&result(seq + 1, closed[0], "error")), Ok(Verdict::Uncertified(0, Why::States)));
+    assert_eq!(p.commit(&ev(seq + 2, r#"{"agent":"other","tool":"other","action":"login"}"#)), Err(Error::Full(0, Why::States)));
 }
 
 #[test]
