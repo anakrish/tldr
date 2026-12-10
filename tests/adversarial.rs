@@ -139,34 +139,26 @@ fn circuit_breakers_exhaust_the_state_cap() {
     assert_eq!(p.decide(&result(22, 0, "call")), Ok(Verdict::Allow));
 
     // One key holds one state at a time (above), but each breaker holds the state of its own
-    // recent errors: about 250 at once. By the twelfth round every result is refused, with 250
-    // of the default 2^20 keys in use.
+    // recent errors: about 250 at once. Every result must still commit.
     let (p, _, refused) = breakers_past_the_state_cap();
-    assert_eq!(refused, PAIRS);
-    assert!(p.cells() <= PAIRS + 1, "cells {}", p.cells());
+    assert_eq!(refused, 0, "results of the twelfth round refused, cells {}", p.cells());
 }
 
 #[test]
 fn refused_results_leave_open_breakers_allowed() {
-    // Past the cap no result is recorded, so `decide` answers for a history that stopped growing:
-    // a harness that keeps deciding after a refused commit lets failing tools through.
+    // Twenty straight errors open a breaker four times over, so `decide` must not allow its next
+    // call, whether the errors were committed or refused.
     let (mut p, mut seq, _) = breakers_past_the_state_cap();
     let closed: Vec<usize> = (0..PAIRS).filter(|&pair| p.decide(&result(seq + 1, pair, "call")) == Ok(Verdict::Allow)).collect();
     assert!(closed.len() > PAIRS / 2, "closed {}", closed.len());
-    // Twenty straight errors open a breaker four times over, but every one of them is refused.
     for &pair in &closed {
         for _ in 0..20 {
             seq += 1;
-            assert_eq!(p.commit(&result(seq, pair, "error")), Err(Error::Full(0, Why::States)));
+            let _ = p.commit(&result(seq, pair, "error"));
         }
     }
-    assert!(closed.iter().all(|&pair| p.decide(&result(seq + 1, pair, "call")) == Ok(Verdict::Allow)));
-    // `check` reports the refusal.
-    assert_eq!(p.check(&result(seq + 1, closed[0], "error")), Ok(Verdict::Uncertified(0, Why::States)));
-    // The refusal is not about the breaker's own state: a result of a breaker never seen before
-    // is refused too, while a call, which the rule skips, still commits.
-    assert_eq!(p.commit(&ev(seq + 2, r#"{"agent":"new","tool":"new","action":"ok"}"#)), Err(Error::Full(0, Why::States)));
-    assert_eq!(p.commit(&result(seq + 3, closed[0], "call")), Ok(()));
+    let allowed = closed.iter().filter(|&&pair| p.decide(&result(seq + 1, pair, "call")) == Ok(Verdict::Allow)).count();
+    assert_eq!(allowed, 0, "breakers allowed after 20 errors, of {}", closed.len());
 }
 
 #[test]
@@ -244,20 +236,17 @@ fn refund_approvals_need_cells_for_every_account() {
         p.commit(&ev(seq, &format!(r#"{{"customer_id":"shop",{fields}}}"#)))
     };
     let approve = |j: usize| format!(r#""action":"approve","refund_id":"r{j}","approved_amount":100"#);
-    let approved = fast("refunds", Duration::from_secs(5), || {
-        (0..ACCOUNTS).for_each(|i| send(&mut p, format!(r#""action":"authorize","account_id":"acc{i}""#)).unwrap());
-        (0..1000).take_while(|&j| send(&mut p, approve(j)).is_ok()).count()
-    });
-    // One shop with 16 accounts: each approval costs two cells per account, so `1 << 12` cells
-    // hold at most 128 approvals.
-    assert!(approved <= 128 && p.cells() >= 2 * ACCOUNTS * approved, "approved {approved}, cells {}", p.cells());
-    assert_eq!(send(&mut p, approve(approved)), Err(Error::Full(0, Why::KeyCap)));
-    // A refused approval is not part of the history: its refund is denied, an earlier one allowed.
     let refund = |j: usize| {
         ev(1 << 20, &format!(r#"{{"action":"refund","refund_id":"r{j}","account_id":"acc0","customer_id":"shop","approved_amount":100}}"#))
     };
-    assert_eq!(p.decide(&refund(0)), Ok(Verdict::Allow));
-    assert!(matches!(p.decide(&refund(approved)), Ok(Verdict::Deny(..))));
+    fast("refunds", Duration::from_secs(5), || {
+        (0..ACCOUNTS).for_each(|i| send(&mut p, format!(r#""action":"authorize","account_id":"acc{i}""#)).unwrap());
+        // Each approval costs two cells per account, so `1 << 12` cells run out at the 124th.
+        for j in 0..200 {
+            assert_eq!(send(&mut p, approve(j)), Ok(()), "approval {j}, cells {}", p.cells());
+        }
+    });
+    assert_eq!(p.decide(&refund(199)), Ok(Verdict::Allow));
 }
 
 #[test]
